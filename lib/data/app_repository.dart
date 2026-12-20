@@ -2076,6 +2076,390 @@ class AppRepository {
     );
   }
 
+  // ---- Structured CPOE ---------------------------------------------------
+  //
+  // Medication orders move only through documented transitions. Each change
+  // appends an order event and mirrors to the durable audit chain. Prescribing
+  // is checked against the bounded offline interaction catalogue; checking is
+  // advisory and never silently blocks a clinician.
+
+  static const Map<String, List<String>> medicationOrderTransitions = {
+    'pending': ['verified', 'cancelled'],
+    'verified': ['active', 'cancelled', 'discontinued'],
+    'active': ['completed', 'discontinued'],
+    'completed': [],
+    'discontinued': [],
+    'cancelled': [],
+  };
+
+  Future<MedicationOrder> createMedicationOrder({
+    required String patientId,
+    required String drugName,
+    required String dose,
+    required String route,
+    String strength = '',
+    String frequency = '',
+    int durationDays = 0,
+    int quantity = 0,
+    int refills = 0,
+    String indication = '',
+    String priority = 'routine',
+    String departmentRoute = 'pharmacy',
+    String? encounterId,
+    String? orderSetId,
+    String? formularyId,
+    String notes = '',
+    required String actor,
+  }) async {
+    if ((await patient(patientId)) == null) {
+      throw StateError('Patient $patientId does not exist');
+    }
+    if (drugName.trim().isEmpty || dose.trim().isEmpty || route.trim().isEmpty) {
+      throw StateError('A medication order needs a drug, dose and route');
+    }
+    if (formularyId != null) {
+      final f = await formularyItem(formularyId);
+      if (f == null) throw StateError('Formulary item $formularyId does not exist');
+    }
+    final db = await _database;
+    final now = _now();
+    final id = const Uuid().v4();
+    await db.transaction((txn) async {
+      await txn.insert('medication_orders', {
+        'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+        'encounter_id': encounterId, 'order_set_id': orderSetId,
+        'formulary_id': formularyId,
+        'drug_name': drugName.trim(), 'strength': strength.trim(),
+        'dose': dose.trim(), 'route': route.trim(),
+        'frequency': frequency.trim(), 'duration_days': durationDays,
+        'quantity': quantity, 'refills': refills,
+        'indication': indication.trim(),
+        'priority': priority.trim().isEmpty ? 'routine' : priority.trim(),
+        'status': 'pending',
+        'department_route': departmentRoute.trim().isEmpty
+            ? 'pharmacy' : departmentRoute.trim(),
+        'ordered_by': actor, 'ordered_at': now, 'notes': notes.trim(),
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+      await txn.insert('medication_order_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1', 'order_id': id,
+        'patient_id': patientId, 'from_status': '', 'to_status': 'pending',
+        'actor': actor, 'reason': 'Medication order placed',
+        'context': jsonEncode({'drug': drugName.trim()}),
+        'occurred_at': now, 'version': 1, 'created_at': now,
+        'updated_at': now, 'origin_node': 'WS-04',
+      });
+    });
+    await logClinicalAction(
+      actor: actor, action: 'medication_order_placed', patientId: patientId,
+      reason: 'Ordered ${drugName.trim()} ${dose.trim()} ${route.trim()}',
+      context: {'order_id': id, 'formulary_id': formularyId},
+    );
+    return (await db.query(
+      'medication_orders', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(MedicationOrder.fromMap).first;
+  }
+
+  Future<MedicationOrder?> medicationOrder(String id) async {
+    final rows = await dbQuery('medication_orders', 'id = ?', [id]);
+    return rows.isEmpty ? null : MedicationOrder.fromMap(rows.first);
+  }
+
+  Future<List<MedicationOrder>> medicationOrdersFor(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'medication_orders', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: "CASE status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 WHEN 'verified' THEN 1 ELSE 2 END, ordered_at DESC",
+    );
+    return rows.map(MedicationOrder.fromMap).toList();
+  }
+
+  Future<List<MedicationOrderView>> medicationOrderViews({String? patientId}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'medication_orders',
+      where: patientId == null ? null : 'patient_id = ?',
+      whereArgs: patientId == null ? null : [patientId],
+      orderBy: "CASE status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 WHEN 'verified' THEN 1 ELSE 2 END, ordered_at DESC",
+    );
+    final patientRows = await patients();
+    return rows.map((row) {
+      final o = MedicationOrder.fromMap(row);
+      final p = patientRows.where((e) => e.id == o.patientId).toList();
+      return MedicationOrderView(
+        order: o,
+        patientName: p.isEmpty ? 'Unknown patient' : p.first.fullName,
+        mrn: p.isEmpty ? '' : p.first.mrn,
+      );
+    }).toList();
+  }
+
+  Future<List<MedicationOrderEvent>> medicationOrderEvents(String orderId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'medication_order_events', where: 'order_id = ?', whereArgs: [orderId],
+      orderBy: 'occurred_at DESC, rowid DESC',
+    );
+    return rows.map(MedicationOrderEvent.fromMap).toList();
+  }
+
+  Future<void> _transitionMedicationOrder(
+    String id, {
+    required String to,
+    required String actor,
+    required String reason,
+    Map<String, Object?> changes = const {},
+    Map<String, Object?> context = const {},
+    required String auditAction,
+  }) async {
+    final db = await _database;
+    final rows = await db.query(
+      'medication_orders', where: 'id = ?', whereArgs: [id], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Medication order not found');
+    final row = rows.first;
+    final from = row['status'] as String;
+    if (!(medicationOrderTransitions[from] ?? const <String>[]).contains(to)) {
+      throw StateError('Cannot move medication order from $from to $to');
+    }
+    if (reason.trim().isEmpty) {
+      throw StateError('A medication order transition needs a reason');
+    }
+    final now = _now();
+    await db.transaction((txn) async {
+      final latest = await txn.query(
+        'medication_orders', where: 'id = ? and version = ?',
+        whereArgs: [id, row['version']], limit: 1,
+      );
+      if (latest.isEmpty) {
+        throw StateError('Order changed on another workstation; reload before retrying');
+      }
+      await txn.insert('medication_order_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1', 'order_id': id,
+        'patient_id': row['patient_id'] as String,
+        'from_status': from, 'to_status': to, 'actor': actor,
+        'reason': reason.trim(), 'context': jsonEncode(context),
+        'occurred_at': now, 'version': 1, 'created_at': now,
+        'updated_at': now, 'origin_node': 'WS-04',
+      });
+      await txn.update('medication_orders', {
+        ...changes, 'status': to, 'updated_at': now,
+        'version': ((row['version'] as int?) ?? 1) + 1,
+      }, where: 'id = ? and version = ?', whereArgs: [id, row['version']]);
+    });
+    await logClinicalAction(
+      actor: actor, action: auditAction,
+      patientId: row['patient_id'] as String, reason: reason.trim(),
+      context: {'order_id': id, 'from': from, 'to': to, ...context},
+    );
+  }
+
+  Future<void> verifyMedicationOrder(
+    String id, {
+    required String actor,
+    String note = '',
+  }) async {
+    await _transitionMedicationOrder(
+      id, to: 'verified', actor: actor,
+      reason: note.trim().isEmpty ? 'Order verified by $actor' : note.trim(),
+      changes: {'verified_by': actor, 'verified_at': _now()},
+      auditAction: 'medication_order_verified',
+    );
+  }
+
+  Future<void> activateMedicationOrder(
+    String id, {
+    required String actor,
+    String note = '',
+  }) async {
+    await _transitionMedicationOrder(
+      id, to: 'active', actor: actor,
+      reason: note.trim().isEmpty ? 'Order activated — sent to department' : note.trim(),
+      auditAction: 'medication_order_activated',
+    );
+  }
+
+  Future<void> completeMedicationOrder(
+    String id, {
+    required String actor,
+    String note = '',
+  }) async {
+    await _transitionMedicationOrder(
+      id, to: 'completed', actor: actor,
+      reason: note.trim().isEmpty ? 'Order course completed' : note.trim(),
+      auditAction: 'medication_order_completed',
+    );
+  }
+
+  Future<void> discontinueMedicationOrder(
+    String id, {
+    required String reason,
+    required String actor,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw StateError('A discontinued order needs a reason');
+    }
+    await _transitionMedicationOrder(
+      id, to: 'discontinued', actor: actor, reason: reason.trim(),
+      changes: {'discontinued_at': _now(), 'discontinue_reason': reason.trim()},
+      auditAction: 'medication_order_discontinued',
+    );
+  }
+
+  Future<void> cancelMedicationOrder(
+    String id, {
+    required String reason,
+    required String actor,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw StateError('A cancelled order needs a reason');
+    }
+    await _transitionMedicationOrder(
+      id, to: 'cancelled', actor: actor, reason: reason.trim(),
+      changes: {'discontinued_at': _now(), 'discontinue_reason': reason.trim()},
+      auditAction: 'medication_order_cancelled',
+    );
+  }
+
+  Future<OrderSet> createOrderSet({
+    required String code,
+    required String name,
+    String category = 'general',
+    required String actor,
+  }) async {
+    if (code.trim().isEmpty || name.trim().isEmpty) {
+      throw StateError('An order set needs a code and name');
+    }
+    final db = await _database;
+    final existing = await db.query(
+      'order_sets', where: 'org_id = ? and code = ?',
+      whereArgs: ['org-1', code.trim()], limit: 1,
+    );
+    if (existing.isNotEmpty) throw StateError('Order set code ${code.trim()} already exists');
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('order_sets', {
+      'id': id, 'org_id': 'org-1', 'code': code.trim(), 'name': name.trim(),
+      'category': category.trim().isEmpty ? 'general' : category.trim(),
+      'created_by': actor, 'status': 'active', 'version': 1,
+      'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'order_set_created', patientId: '',
+      reason: 'Order set created: ${name.trim()}',
+      context: {'order_set_id': id},
+    );
+    return (await db.query(
+      'order_sets', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(OrderSet.fromMap).first;
+  }
+
+  Future<OrderSetItem> addOrderSetItem({
+    required String orderSetId,
+    required String drugName,
+    required String dose,
+    required String route,
+    String strength = '',
+    String frequency = '',
+    int durationDays = 0,
+    int? sequence,
+  }) async {
+    final set = await dbQuery('order_sets', 'id = ?', [orderSetId]);
+    if (set.isEmpty) throw StateError('Order set $orderSetId does not exist');
+    if (drugName.trim().isEmpty || dose.trim().isEmpty || route.trim().isEmpty) {
+      throw StateError('An order set item needs a drug, dose and route');
+    }
+    final db = await _database;
+    final seq = sequence ?? (await db.query(
+      'order_set_items', where: 'order_set_id = ?', whereArgs: [orderSetId],
+    )).length;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('order_set_items', {
+      'id': id, 'org_id': 'org-1', 'order_set_id': orderSetId,
+      'drug_name': drugName.trim(), 'strength': strength.trim(),
+      'dose': dose.trim(), 'route': route.trim(),
+      'frequency': frequency.trim(), 'duration_days': durationDays,
+      'sequence': seq, 'version': 1, 'created_at': now,
+      'updated_at': now, 'origin_node': 'WS-04',
+    });
+    return (await db.query(
+      'order_set_items', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(OrderSetItem.fromMap).first;
+  }
+
+  Future<List<OrderSet>> orderSets({bool activeOnly = false}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'order_sets', where: activeOnly ? "status = 'active'" : null,
+      orderBy: 'name COLLATE NOCASE',
+    );
+    return rows.map(OrderSet.fromMap).toList();
+  }
+
+  Future<List<OrderSetItem>> orderSetItems(String orderSetId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'order_set_items', where: 'order_set_id = ?', whereArgs: [orderSetId],
+      orderBy: 'sequence, drug_name',
+    );
+    return rows.map(OrderSetItem.fromMap).toList();
+  }
+
+  Future<InteractionRule> addInteractionRule({
+    required String drugA,
+    required String drugB,
+    String severity = 'moderate',
+    String description = '',
+    String recommendation = '',
+  }) async {
+    if (drugA.trim().isEmpty || drugB.trim().isEmpty) {
+      throw StateError('An interaction rule needs two drugs');
+    }
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('interaction_rules', {
+      'id': id, 'org_id': 'org-1',
+      'drug_a': drugA.trim().toLowerCase(),
+      'drug_b': drugB.trim().toLowerCase(),
+      'severity': severity.trim().isEmpty ? 'moderate' : severity.trim(),
+      'description': description.trim(), 'recommendation': recommendation.trim(),
+      'version': 1, 'created_at': now, 'updated_at': now,
+      'origin_node': 'WS-04',
+    });
+    return (await db.query(
+      'interaction_rules', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(InteractionRule.fromMap).first;
+  }
+
+  /// Advisory, bounded offline interaction check. Never throws and never
+  /// blocks a clinical order — it returns guidance for the prescriber.
+  Future<List<InteractionRule>> checkInteractions(List<String> drugNames) async {
+    if (drugNames.length < 2) return const [];
+    final db = await _database;
+    final normalized = drugNames.map((d) => d.trim().toLowerCase()).toList();
+    final hits = <InteractionRule>[];
+    for (var i = 0; i < normalized.length; i++) {
+      for (var j = i + 1; j < normalized.length; j++) {
+        final rows = await db.query(
+          'interaction_rules',
+          where: "(drug_a = ? AND drug_b = ?) OR (drug_a = ? AND drug_b = ?)",
+          whereArgs: [normalized[i], normalized[j], normalized[j], normalized[i]],
+        );
+        hits.addAll(rows.map(InteractionRule.fromMap));
+      }
+    }
+    return hits;
+  }
+
+  Future<List<InteractionRule>> interactionRules() async {
+    final db = await _database;
+    final rows = await db.query('interaction_rules', orderBy: 'severity, drug_a');
+    return rows.map(InteractionRule.fromMap).toList();
+  }
+
   // ---- Pharmacy formulary, FEFO stock and dispensing ----------------------
   //
   // Stock is never silently deleted. Every quantity change appends a
@@ -3487,6 +3871,23 @@ class AppRepository {
         at: o.orderedAt, status: o.status,
       ));
     }
+    final medOrders = await medicationOrdersFor(patientId);
+    for (final o in medOrders) {
+      events.add(ClinicalEvent(
+        id: 'med-order-${o.id}', patientId: patientId, kind: 'order',
+        title: '${o.drugName} · ${o.sig}',
+        detail: '${o.departmentRoute} · ${o.orderedBy} · ${o.indication}',
+        at: o.orderedAt, status: o.status,
+      ));
+      for (final e in await medicationOrderEvents(o.id)) {
+        events.add(ClinicalEvent(
+          id: 'med-order-event-${e.id}', patientId: patientId, kind: 'order',
+          title: '${o.drugName} · ${e.toStatus}',
+          detail: '${e.actor}${e.reason.isEmpty ? '' : ' · ${e.reason}'}',
+          at: e.occurredAt, status: e.toStatus,
+        ));
+      }
+    }
     final db = await _database;
     final encounters = await db.query(
       'encounters', where: 'patient_id = ?', whereArgs: [patientId],
@@ -4658,6 +5059,8 @@ class AppRepository {
     'vault_config', 'vault_events',
     'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
     'dispensations', 'stock_events', 'controlled_drug_register',
+    'medication_orders', 'medication_order_events', 'order_sets',
+    'order_set_items', 'interaction_rules',
     'appointments', 'queue_entries', 'consents',
     'patient_identifiers', 'patient_aliases', 'merge_history',
     'beds', 'encounters', 'orders',

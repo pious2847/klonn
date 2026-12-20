@@ -20,7 +20,7 @@ void main() {
     expect(payload['format'], 'klonn-backup/1');
     expect(payload['schema_version'], AppDatabase.schemaVersion);
     final tables = payload['tables'] as Map<String, dynamic>;
-    expect(tables.length, 47);
+    expect(tables.length, 52);
     expect(tables.containsKey('patients'), isTrue);
     expect(tables.containsKey('audit_log'), isTrue);
     expect(tables.containsKey('users'), isTrue);
@@ -36,6 +36,8 @@ void main() {
       'vault_config', 'vault_events',
       'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
       'dispensations', 'stock_events', 'controlled_drug_register',
+      'medication_orders', 'medication_order_events', 'order_sets',
+      'order_set_items', 'interaction_rules',
     ]) {
       expect(tables.containsKey(table), isTrue, reason: '$table is missing from backup');
     }

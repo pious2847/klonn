@@ -151,7 +151,8 @@ class AuthzEngine {
         action == 'writePlan' ||
         action == 'writeSpecimen' ||
         action == 'writeVault' ||
-        action == 'writePharmacy') {
+        action == 'writePharmacy' ||
+        action == 'writeOrder') {
       // Break-glass permit (scoped, expired-checked, MFA, within tenant)
       if (_bgValid(ctx.breakGlass, patientId!, now) &&
           ctx.purposeOfUse == 'emergency' &&
@@ -184,6 +185,10 @@ class AuthzEngine {
             !{'nurse', 'physician', 'pharmacist'}.contains(user.roleTemplate)) {
           return const AuthzDecision(false, 'implicit-deny', 'Default deny');
         }
+        if (action == 'writeOrder' &&
+            !{'nurse', 'physician'}.contains(user.roleTemplate)) {
+          return const AuthzDecision(false, 'implicit-deny', 'Default deny');
+        }
         final decision = switch (action) {
           'viewRecord' => const AuthzDecision(
               true, 'perm-treatment-record', 'Care-team treatment access'),
@@ -195,6 +200,8 @@ class AuthzEngine {
               true, 'perm-treatment-vault-write', 'Care-team vault write access'),
           'writePharmacy' => const AuthzDecision(
               true, 'perm-treatment-pharmacy-write', 'Care-team pharmacy write access'),
+          'writeOrder' => const AuthzDecision(
+              true, 'perm-treatment-order-write', 'Care-team order write access'),
           _ => const AuthzDecision(
               true, 'perm-treatment-specimen-write', 'Care-team specimen write access'),
         };

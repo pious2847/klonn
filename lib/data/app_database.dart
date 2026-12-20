@@ -15,7 +15,7 @@ class AppDatabase {
   /// Optional DB path override, used by tests to isolate each file.
   String? testPath;
 
-  static const int schemaVersion = 15;
+  static const int schemaVersion = 16;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -366,6 +366,13 @@ class AppDatabase {
         await db.execute(stmt);
       }
     }
+    if (oldV < 16) {
+      // Structured CPOE: medication orders, order sets and offline interaction
+      // rules. Additive only: no existing clinical row is changed.
+      for (final stmt in _cpoeSchema) {
+        await db.execute(stmt);
+      }
+    }
   }
 
   Future<void> _addColumnIfMissing(Database db, String table, String ddl) async {
@@ -451,6 +458,68 @@ const List<String> _carePlanSchema = [
 /// the controlled-drug register. Defined once so fresh installs and additive
 /// v15 upgrades can never drift apart. Stock is never silently deleted: every
 /// movement is appended to `stock_events`; dispensations are terminal records.
+/// Structured CPOE: dose/route/frequency/duration medication orders, reusable
+/// order sets and a bounded offline interaction catalogue. Defined once so
+/// fresh installs and additive v16 upgrades can never drift apart.
+const List<String> _cpoeSchema = [
+  '''CREATE TABLE IF NOT EXISTS medication_orders (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, patient_id TEXT NOT NULL,
+    encounter_id TEXT, order_set_id TEXT, formulary_id TEXT,
+    drug_name TEXT NOT NULL, strength TEXT NOT NULL DEFAULT '',
+    dose TEXT NOT NULL, route TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT '',
+    duration_days INTEGER NOT NULL DEFAULT 0, quantity INTEGER NOT NULL DEFAULT 0,
+    refills INTEGER NOT NULL DEFAULT 0, indication TEXT NOT NULL DEFAULT '',
+    priority TEXT NOT NULL DEFAULT 'routine', status TEXT NOT NULL DEFAULT 'pending',
+    department_route TEXT NOT NULL DEFAULT 'pharmacy',
+    ordered_by TEXT NOT NULL, ordered_at TEXT NOT NULL,
+    verified_by TEXT, verified_at TEXT,
+    discontinued_at TEXT, discontinue_reason TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_med_orders_patient ON medication_orders(patient_id, status, ordered_at DESC)''',
+  '''CREATE INDEX IF NOT EXISTS idx_med_orders_status ON medication_orders(status, department_route)''',
+  '''CREATE TABLE IF NOT EXISTS medication_order_events (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, order_id TEXT NOT NULL,
+    patient_id TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL,
+    actor TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+    context TEXT NOT NULL DEFAULT '{}', occurred_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_med_order_events_order ON medication_order_events(order_id, occurred_at DESC)''',
+  '''CREATE TABLE IF NOT EXISTS order_sets (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general',
+    created_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE TABLE IF NOT EXISTS order_set_items (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, order_set_id TEXT NOT NULL,
+    drug_name TEXT NOT NULL, strength TEXT NOT NULL DEFAULT '',
+    dose TEXT NOT NULL, route TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT '',
+    duration_days INTEGER NOT NULL DEFAULT 0, sequence INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_order_set_items_set ON order_set_items(order_set_id, sequence)''',
+  '''CREATE TABLE IF NOT EXISTS interaction_rules (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, drug_a TEXT NOT NULL,
+    drug_b TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'moderate',
+    description TEXT NOT NULL DEFAULT '', recommendation TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_interaction_pair ON interaction_rules(drug_a, drug_b)''',
+];
+
 const List<String> _pharmacySchema = [
   '''CREATE TABLE IF NOT EXISTS formulary_items (
     id TEXT PRIMARY KEY, org_id TEXT NOT NULL, code TEXT NOT NULL,
@@ -701,6 +770,7 @@ const List<String> _schema = [
   ..._vaultSchema,
   ..._limsSchema,
   ..._pharmacySchema,
+  ..._cpoeSchema,
   '''CREATE TABLE appointments (
     id TEXT PRIMARY KEY, org_id TEXT NOT NULL, patient_id TEXT NOT NULL,
     appointment_type TEXT NOT NULL, department TEXT NOT NULL,

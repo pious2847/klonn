@@ -2472,3 +2472,199 @@ class DispensationView {
 
   String get patientLabel => mrn.isEmpty ? patientName : '$patientName · $mrn';
 }
+
+/// A structured medication order. Status changes are append-only in
+/// [MedicationOrderEvent]; the order row itself is never silently erased.
+class MedicationOrder {
+  final String id;
+  final String patientId;
+  final String? encounterId;
+  final String? orderSetId;
+  final String? formularyId;
+  final String drugName;
+  final String strength;
+  final String dose;
+  final String route;
+  final String frequency;
+  final int durationDays;
+  final int quantity;
+  final int refills;
+  final String indication;
+  final String priority;
+  final String status;
+  final String departmentRoute;
+  final String orderedBy;
+  final String orderedAt;
+  final String? verifiedBy;
+  final String? verifiedAt;
+  final String? discontinuedAt;
+  final String? discontinueReason;
+  final String notes;
+  final int version;
+
+  const MedicationOrder({
+    required this.id, required this.patientId, required this.drugName,
+    required this.dose, required this.route, required this.orderedBy,
+    required this.orderedAt, this.encounterId, this.orderSetId,
+    this.formularyId, this.strength = '', this.frequency = '',
+    this.durationDays = 0, this.quantity = 0, this.refills = 0,
+    this.indication = '', this.priority = 'routine',
+    this.status = 'pending', this.departmentRoute = 'pharmacy',
+    this.verifiedBy, this.verifiedAt, this.discontinuedAt,
+    this.discontinueReason, this.notes = '', this.version = 1,
+  });
+
+  bool get isActive => status == 'active';
+  bool get isTerminal => const {'completed', 'discontinued', 'cancelled'}.contains(status);
+  String get sig => [dose, route, frequency].where((s) => s.isNotEmpty).join(' · ');
+
+  factory MedicationOrder.fromMap(Map<String, dynamic> m) => MedicationOrder(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        encounterId: m['encounter_id'] as String?,
+        orderSetId: m['order_set_id'] as String?,
+        formularyId: m['formulary_id'] as String?,
+        drugName: m['drug_name'] as String? ?? '',
+        strength: m['strength'] as String? ?? '',
+        dose: m['dose'] as String? ?? '',
+        route: m['route'] as String? ?? '',
+        frequency: m['frequency'] as String? ?? '',
+        durationDays: (m['duration_days'] as int?) ?? 0,
+        quantity: (m['quantity'] as int?) ?? 0,
+        refills: (m['refills'] as int?) ?? 0,
+        indication: m['indication'] as String? ?? '',
+        priority: m['priority'] as String? ?? 'routine',
+        status: m['status'] as String? ?? 'pending',
+        departmentRoute: m['department_route'] as String? ?? 'pharmacy',
+        orderedBy: m['ordered_by'] as String? ?? '',
+        orderedAt: m['ordered_at'] as String? ?? '',
+        verifiedBy: m['verified_by'] as String?,
+        verifiedAt: m['verified_at'] as String?,
+        discontinuedAt: m['discontinued_at'] as String?,
+        discontinueReason: m['discontinue_reason'] as String?,
+        notes: m['notes'] as String? ?? '',
+        version: (m['version'] as int?) ?? 1,
+      );
+}
+
+class MedicationOrderEvent {
+  final String id;
+  final String orderId;
+  final String patientId;
+  final String fromStatus;
+  final String toStatus;
+  final String actor;
+  final String reason;
+  final String context;
+  final String occurredAt;
+
+  const MedicationOrderEvent({
+    required this.id, required this.orderId, required this.patientId,
+    required this.fromStatus, required this.toStatus, required this.actor,
+    this.reason = '', this.context = '{}', required this.occurredAt,
+  });
+
+  factory MedicationOrderEvent.fromMap(Map<String, dynamic> m) =>
+      MedicationOrderEvent(
+        id: m['id'] as String,
+        orderId: m['order_id'] as String? ?? '',
+        patientId: m['patient_id'] as String? ?? '',
+        fromStatus: m['from_status'] as String? ?? '',
+        toStatus: m['to_status'] as String? ?? '',
+        actor: m['actor'] as String? ?? '',
+        reason: m['reason'] as String? ?? '',
+        context: m['context'] as String? ?? '{}',
+        occurredAt: m['occurred_at'] as String? ?? '',
+      );
+}
+
+class OrderSet {
+  final String id;
+  final String code;
+  final String name;
+  final String category;
+  final String createdBy;
+  final String status;
+
+  const OrderSet({
+    required this.id, required this.code, required this.name,
+    this.category = 'general', this.createdBy = '', this.status = 'active',
+  });
+
+  bool get isActive => status == 'active';
+
+  factory OrderSet.fromMap(Map<String, dynamic> m) => OrderSet(
+        id: m['id'] as String,
+        code: m['code'] as String? ?? '',
+        name: m['name'] as String? ?? '',
+        category: m['category'] as String? ?? 'general',
+        createdBy: m['created_by'] as String? ?? '',
+        status: m['status'] as String? ?? 'active',
+      );
+}
+
+class OrderSetItem {
+  final String id;
+  final String orderSetId;
+  final String drugName;
+  final String strength;
+  final String dose;
+  final String route;
+  final String frequency;
+  final int durationDays;
+  final int sequence;
+
+  const OrderSetItem({
+    required this.id, required this.orderSetId, required this.drugName,
+    required this.dose, required this.route, this.strength = '',
+    this.frequency = '', this.durationDays = 0, this.sequence = 0,
+  });
+
+  factory OrderSetItem.fromMap(Map<String, dynamic> m) => OrderSetItem(
+        id: m['id'] as String,
+        orderSetId: m['order_set_id'] as String? ?? '',
+        drugName: m['drug_name'] as String? ?? '',
+        strength: m['strength'] as String? ?? '',
+        dose: m['dose'] as String? ?? '',
+        route: m['route'] as String? ?? '',
+        frequency: m['frequency'] as String? ?? '',
+        durationDays: (m['duration_days'] as int?) ?? 0,
+        sequence: (m['sequence'] as int?) ?? 0,
+      );
+}
+
+class InteractionRule {
+  final String id;
+  final String drugA;
+  final String drugB;
+  final String severity;
+  final String description;
+  final String recommendation;
+
+  const InteractionRule({
+    required this.id, required this.drugA, required this.drugB,
+    this.severity = 'moderate', this.description = '',
+    this.recommendation = '',
+  });
+
+  factory InteractionRule.fromMap(Map<String, dynamic> m) => InteractionRule(
+        id: m['id'] as String,
+        drugA: m['drug_a'] as String? ?? '',
+        drugB: m['drug_b'] as String? ?? '',
+        severity: m['severity'] as String? ?? 'moderate',
+        description: m['description'] as String? ?? '',
+        recommendation: m['recommendation'] as String? ?? '',
+      );
+}
+
+class MedicationOrderView {
+  final MedicationOrder order;
+  final String patientName;
+  final String mrn;
+
+  const MedicationOrderView({
+    required this.order, this.patientName = '', this.mrn = '',
+  });
+
+  String get patientLabel => mrn.isEmpty ? patientName : '$patientName · $mrn';
+}

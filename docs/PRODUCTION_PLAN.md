@@ -65,7 +65,7 @@ sorting, filtering, searching, pagination and configurable density.
 
 Status: user accounts, durable hash-chained audit, four-state entitlement
 engine, runtime settings/accessibility, and verified backup/restore are live
-and tested (schema v8 at the time; current schema is v15). Next work continues
+and tested (schema v8 at the time; current schema is v16). Next work continues
 in Phase 1.
 
 - User management: staff records, user accounts, role assignment, permission
@@ -118,13 +118,17 @@ catalogue, FEFO batch stock with goods-received notes, atomic dispensing with a
 controlled-drug witness and register, and an append-only stock ledger with
 quarantine and signed adjustments.
 
+**Built in the seventh slice (schema v16):** structured CPOE — medication
+orders with dose/route/frequency/duration and an explicit, audited state
+machine; reusable order sets; and an advisory offline interaction catalogue.
+
 - Patient identity remaining: none of the core identity workflows; encrypted document vault is built.
 - Clinical documentation remaining: configurable form builder.
 - Scheduling remaining: calendar UI, referral workflow and waiting-time
   analytics. The flow board and explicit state machines now exist.
-- CPOE depth: structured medication orders (dose/route/frequency/duration),
-  interaction checking, order sets, department routing, result-to-order
-  reconciliation, e-prescribing.
+- CPOE depth: structured medication orders, interaction checking, order sets
+  and department routing are built; result-to-order reconciliation and
+  e-prescribing transfer remain.
 - Nursing: withheld/refused doses, IV, nursing notes, shift handover, risk
   assessments, fluid balance.
 
@@ -172,7 +176,7 @@ quarantine and signed adjustments.
 | Triage & Queue | built | waiting-time analytics, calendar and referral workflow remain |
 | Care Plans & Programmes | built | outcome dashboards, protocol-driven care pathways and reminders remain |
 | ADT | built | wards, referrals, waiting list, bed history, occupancy |
-| Orders / CPOE | partial | structured meds, interactions, order sets, routing |
+| Orders / CPOE | built | structured meds, state machine, order sets, advisory interactions and routing; result-to-order reconciliation remains |
 | Medication admin | built | withheld/refused, IV, nursing notes, risk assessments |
 | Lab results / LIMS | partial | specimen lifecycle built; catalogue, barcodes, aliquots, QC and TAT remain |
 | Pharmacy | built | formulary, FEFO stock, dispensing, controlled register; stock transfers and supplier returns remain |
@@ -197,7 +201,7 @@ quarantine and signed adjustments.
 
 ## Verification per capability
 
-`flutter analyze` clean · `flutter test` green (currently 156 tests) ·
+`flutter analyze` clean · `flutter test` green (currently 165 tests) ·
 repository tests for data invariants · widget test for the workflow · works
 with the network unplugged · Windows build passes. No capability is marked
 done otherwise.

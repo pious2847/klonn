@@ -26,6 +26,8 @@ Future<AppRepository> resetAndSeed() async {
     'vault_config', 'vault_events',
     'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
     'dispensations', 'stock_events', 'controlled_drug_register',
+    'medication_orders', 'medication_order_events', 'order_sets',
+    'order_set_items', 'interaction_rules',
     'appointments',
     'queue_entries', 'consents', 'patient_identifiers',
     'patient_aliases', 'merge_history',

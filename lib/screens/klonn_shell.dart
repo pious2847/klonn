@@ -15,11 +15,11 @@ import '../features/triage/triage_screen.dart';
 import '../features/careplans/care_programmes_screen.dart';
 import '../features/lims/specimen_screen.dart';
 import '../features/pharmacy/pharmacy_screen.dart';
+import '../features/cpoe/cpoe_screen.dart';
 import '../features/vault/document_vault_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/sync/sync_nodes_screen.dart';
 import '../features/users/users_screen.dart';
-import '../features/orders/orders_screen.dart';
 import '../features/dashboard/command_center_screen.dart';
 import '../features/patients/patient_screen.dart';
 import 'chart_screen.dart';
@@ -208,7 +208,14 @@ class _KlonnShellState extends State<KlonnShell> {
       case 'adt':
         return AdtScreen(repo: app.repo, onToast: toast);
       case 'orders':
-        return OrdersScreen(repo: app.repo, onToast: toast);
+        return CpoeScreen(
+          repo: app.repo,
+          onToast: toast,
+          onOpenChart: (id) => context.read<AppState>().selectPatient(id),
+          actorId: app.role.authzUserId,
+          canWrite: (patientId) =>
+              app.decide(action: 'writeOrder', patientId: patientId).allowed,
+        );
       case 'meds':
         return MedicationScreen(repo: app.repo, onToast: toast);
       case 'results':

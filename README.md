@@ -32,7 +32,7 @@ Klonn/
 │  ├─ main.dart                 Provider + AppState entry
 │  ├─ theme/klonn_theme.dart    "calm clinical premium" palette + type
 │  ├─ design/                   blended tokens, panels, stat strips, KDataTable
-│  ├─ data/                     SQLite schema + repository (v15)
+│  ├─ data/                     SQLite schema + repository (v16)
 │  ├─ domain/models.dart        clinical record, billing and conflict models
 │  ├─ authz/                    Dart port of the validated policy engine
 │  ├─ conflict/                 registry-backed conflict arbiter (advisory only)
@@ -122,6 +122,11 @@ stay green — it guards against widget-tree crashes on navigation.
   drug witness/register entries. Every stock movement is an attributed,
   append-only ledger event; quarantined batches are retained and excluded from
   FEFO. `writePharmacy` is patient-scoped to the care team.
+- **Structured CPOE (v16)** — medication orders with dose, route, frequency
+  and duration; explicit pending → verified → active → completed workflow plus
+  reason-required discontinue/cancel; reusable order sets; and a bounded
+  offline interaction catalogue that advises but never silently blocks a
+  prescriber. Every transition is attributed, audited and on the chart timeline.
 - **Access & Roles** exposes dry-run context controls (purpose of use, MFA,
   trusted device, stale policy) and a facility rule registry with 12 policies,
   each carrying a reproducible dry-run vector. A facility may toggle only
@@ -133,7 +138,7 @@ stay green — it guards against widget-tree crashes on navigation.
   permission overrides; a four-state entitlement engine where no commercial
   state can sign a user out or remove a clinical capability; runtime
   accessibility and layout settings that actually change the theme; and
-  verified 47-table backups with a guarded restore drill.
+  verified 52-table backups with a guarded restore drill.
 - **Durable audit trail** (`lib/audit/audit_chain.dart`, `features/audit/`) —
   append-only SQLite events with SHA-256 predecessor hashing, chain
   verification that detects edits and deletions, filters, detail view and a
@@ -142,8 +147,8 @@ stay green — it guards against widget-tree crashes on navigation.
 - **Scope honesty:** this is a foundation, not a complete hospital system. The
   definitive capability audit is `research/reports/FEATURE_GAP_ANALYSIS.html`;
   `docs/PRODUCTION_PLAN.md` is the full-build contract. The implementation is
-  still under half of the target capability set after six delivered slices.
-- **Live local database** (SQLite via FFI, schema v15) backs Command Center,
+  still under half of the target capability set after seven delivered slices.
+- **Live local database** (SQLite via FFI, schema v16) backs Command Center,
   Patients, ADT, Orders, Medication Admin, Lab Results, Billing & Claims,
   Conflict Review, Sync & Nodes and Access & Roles. Billing supports charge capture, NHIA/NHIS
   claim fields, a validated claim workflow and an inspectable local export
