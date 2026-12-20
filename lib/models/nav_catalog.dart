@@ -15,6 +15,7 @@ const List<NavItem> kNavItems = [
   NavItem(id: 'meds', label: 'Medication Admin', icon: Icons.medication_outlined, group: 'Clinical'),
   NavItem(id: 'results', label: 'Lab Results', icon: Icons.science_outlined, group: 'Clinical', badge: '3'),
   NavItem(id: 'lims', label: 'Specimens (LIMS)', icon: Icons.biotech_outlined, group: 'Clinical'),
+  NavItem(id: 'pharmacy', label: 'Pharmacy', icon: Icons.local_pharmacy_outlined, group: 'Clinical'),
   NavItem(id: 'billing', label: 'Billing / Claims', icon: Icons.receipt_long_outlined, group: 'Clinical'),
   // Foundation
   NavItem(id: 'vault', label: 'Document Vault', icon: Icons.lock_outlined, group: 'Foundation'),
@@ -37,7 +38,7 @@ const Map<String, RoleProfile> kRoles = {
     initials: 'AK',
     role: 'Physician · Medical Ward',
     authzUserId: 'u-doc-a',
-    nav: ['dashboard', 'patients', 'chart', 'triage', 'careplans', 'adt', 'orders', 'meds', 'results', 'lims', 'billing', 'vault', 'conflicts', 'sync', 'authz', 'continuity', 'audit', 'users', 'settings'],
+    nav: ['dashboard', 'patients', 'chart', 'triage', 'careplans', 'adt', 'orders', 'meds', 'results', 'lims', 'pharmacy', 'billing', 'vault', 'conflicts', 'sync', 'authz', 'continuity', 'audit', 'users', 'settings'],
     sensitive: true,
   ),
   'nurse': RoleProfile(
@@ -46,7 +47,7 @@ const Map<String, RoleProfile> kRoles = {
     initials: 'MA',
     role: 'Nurse · Medical Ward',
     authzUserId: 'u-nurse-a',
-    nav: ['dashboard', 'patients', 'chart', 'triage', 'careplans', 'adt', 'meds', 'results', 'lims', 'vault', 'conflicts', 'sync', 'continuity', 'audit', 'users', 'settings'],
+    nav: ['dashboard', 'patients', 'chart', 'triage', 'careplans', 'adt', 'meds', 'results', 'lims', 'pharmacy', 'vault', 'conflicts', 'sync', 'continuity', 'audit', 'users', 'settings'],
     sensitive: true,
   ),
   'biller': RoleProfile(

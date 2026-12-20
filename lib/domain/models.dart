@@ -2208,3 +2208,267 @@ class AuditRecord {
         'hash': hash,
       };
 }
+
+
+/// A pharmacy catalogue entry. Controlled items are flagged so dispensing can
+/// require a witness and an entry in the controlled-drug register.
+class FormularyItem {
+  final String id;
+  final String code;
+  final String name;
+  final String strength;
+  final String form;
+  final String unit;
+  final String route;
+  final String category;
+  final bool controlled;
+  final String status;
+  final String createdBy;
+
+  const FormularyItem({
+    required this.id, required this.code, required this.name,
+    this.strength = '', this.form = '', this.unit = 'tablet',
+    this.route = 'oral', this.category = 'general', this.controlled = false,
+    this.status = 'active', this.createdBy = '',
+  });
+
+  bool get isActive => status == 'active';
+  String get label => strength.isEmpty ? name : '$name $strength';
+
+  factory FormularyItem.fromMap(Map<String, dynamic> m) => FormularyItem(
+        id: m['id'] as String,
+        code: m['code'] as String? ?? '',
+        name: m['name'] as String? ?? '',
+        strength: m['strength'] as String? ?? '',
+        form: m['form'] as String? ?? '',
+        unit: m['unit'] as String? ?? 'tablet',
+        route: m['route'] as String? ?? 'oral',
+        category: m['category'] as String? ?? 'general',
+        controlled: (m['controlled'] as int?) == 1,
+        status: m['status'] as String? ?? 'active',
+        createdBy: m['created_by'] as String? ?? '',
+      );
+}
+
+/// A physical stock batch. FEFO dispensing selects the earliest-expiry batch
+/// that still has usable stock; quarantined and exhausted batches are skipped.
+class StockBatch {
+  final String id;
+  final String formularyId;
+  final String batchNumber;
+  final String expiryDate;
+  final int quantityOnHand;
+  final int quantityReceived;
+  final double unitCost;
+  final String location;
+  final String status;
+  final String receivedAt;
+  final String receivedBy;
+  final String? grnId;
+  final int version;
+
+  const StockBatch({
+    required this.id, required this.formularyId, required this.batchNumber,
+    required this.expiryDate, required this.quantityOnHand,
+    required this.quantityReceived, this.unitCost = 0,
+    this.location = 'pharmacy', this.status = 'available',
+    required this.receivedAt, this.receivedBy = '', this.grnId,
+    this.version = 1,
+  });
+
+  bool get isUsable => status == 'available' && quantityOnHand > 0;
+  bool get isExpired {
+    final d = DateTime.tryParse(expiryDate);
+    return d == null || d.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+  }
+
+  factory StockBatch.fromMap(Map<String, dynamic> m) => StockBatch(
+        id: m['id'] as String,
+        formularyId: m['formulary_id'] as String? ?? '',
+        batchNumber: m['batch_number'] as String? ?? '',
+        expiryDate: m['expiry_date'] as String? ?? '',
+        quantityOnHand: (m['quantity_on_hand'] as int?) ?? 0,
+        quantityReceived: (m['quantity_received'] as int?) ?? 0,
+        unitCost: (m['unit_cost'] as num?)?.toDouble() ?? 0,
+        location: m['location'] as String? ?? 'pharmacy',
+        status: m['status'] as String? ?? 'available',
+        receivedAt: m['received_at'] as String? ?? '',
+        receivedBy: m['received_by'] as String? ?? '',
+        grnId: m['grn_id'] as String?,
+        version: (m['version'] as int?) ?? 1,
+      );
+}
+
+/// A goods-received note: the durable intake record for one supplier delivery.
+class GoodsReceipt {
+  final String id;
+  final String grnNumber;
+  final String supplier;
+  final String receivedAt;
+  final String receivedBy;
+  final String notes;
+  final int itemCount;
+
+  const GoodsReceipt({
+    required this.id, required this.grnNumber, required this.supplier,
+    required this.receivedAt, this.receivedBy = '', this.notes = '',
+    this.itemCount = 0,
+  });
+
+  factory GoodsReceipt.fromMap(Map<String, dynamic> m) => GoodsReceipt(
+        id: m['id'] as String,
+        grnNumber: m['grn_number'] as String? ?? '',
+        supplier: m['supplier'] as String? ?? '',
+        receivedAt: m['received_at'] as String? ?? '',
+        receivedBy: m['received_by'] as String? ?? '',
+        notes: m['notes'] as String? ?? '',
+        itemCount: (m['item_count'] as int?) ?? 0,
+      );
+}
+
+/// A terminal dispensing record. It is never edited or silently reversed; a
+/// correction is a separate, attributed stock event.
+class Dispensation {
+  final String id;
+  final String patientId;
+  final String formularyId;
+  final String stockBatchId;
+  final String? orderId;
+  final int quantity;
+  final String route;
+  final String frequency;
+  final int durationDays;
+  final String prescriber;
+  final String dispensedBy;
+  final String dispensedAt;
+  final String status;
+  final bool controlled;
+  final String notes;
+
+  const Dispensation({
+    required this.id, required this.patientId, required this.formularyId,
+    required this.stockBatchId, required this.quantity,
+    this.orderId, this.route = 'oral', this.frequency = '',
+    this.durationDays = 0, this.prescriber = '', required this.dispensedBy,
+    required this.dispensedAt, this.status = 'dispensed',
+    this.controlled = false, this.notes = '',
+  });
+
+  factory Dispensation.fromMap(Map<String, dynamic> m) => Dispensation(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        formularyId: m['formulary_id'] as String? ?? '',
+        stockBatchId: m['stock_batch_id'] as String? ?? '',
+        orderId: m['order_id'] as String?,
+        quantity: (m['quantity'] as int?) ?? 0,
+        route: m['route'] as String? ?? 'oral',
+        frequency: m['frequency'] as String? ?? '',
+        durationDays: (m['duration_days'] as int?) ?? 0,
+        prescriber: m['prescriber'] as String? ?? '',
+        dispensedBy: m['dispensed_by'] as String? ?? '',
+        dispensedAt: m['dispensed_at'] as String? ?? '',
+        status: m['status'] as String? ?? 'dispensed',
+        controlled: (m['controlled'] as int?) == 1,
+        notes: m['notes'] as String? ?? '',
+      );
+}
+
+/// Append-only stock movement. Holds the before/after quantities so a stock
+/// correction is auditable without rewriting history.
+class StockEvent {
+  final String id;
+  final String formularyId;
+  final String stockBatchId;
+  final String eventType;
+  final int quantityBefore;
+  final int quantityDelta;
+  final int quantityAfter;
+  final String patientId;
+  final String referenceId;
+  final String actor;
+  final String reason;
+  final String occurredAt;
+
+  const StockEvent({
+    required this.id, required this.formularyId, required this.stockBatchId,
+    required this.eventType, required this.quantityBefore,
+    required this.quantityDelta, required this.quantityAfter,
+    this.patientId = '', this.referenceId = '', this.actor = '',
+    this.reason = '', required this.occurredAt,
+  });
+
+  factory StockEvent.fromMap(Map<String, dynamic> m) => StockEvent(
+        id: m['id'] as String,
+        formularyId: m['formulary_id'] as String? ?? '',
+        stockBatchId: m['stock_batch_id'] as String? ?? '',
+        eventType: m['event_type'] as String? ?? '',
+        quantityBefore: (m['quantity_before'] as int?) ?? 0,
+        quantityDelta: (m['quantity_delta'] as int?) ?? 0,
+        quantityAfter: (m['quantity_after'] as int?) ?? 0,
+        patientId: m['patient_id'] as String? ?? '',
+        referenceId: m['reference_id'] as String? ?? '',
+        actor: m['actor'] as String? ?? '',
+        reason: m['reason'] as String? ?? '',
+        occurredAt: m['occurred_at'] as String? ?? '',
+      );
+}
+
+class ControlledDrugEntry {
+  final String id;
+  final String dispensationId;
+  final String formularyId;
+  final String patientId;
+  final int quantity;
+  final String prescriber;
+  final String witness;
+  final String dispensedBy;
+  final String recordedAt;
+
+  const ControlledDrugEntry({
+    required this.id, required this.dispensationId, required this.formularyId,
+    required this.patientId, required this.quantity, required this.prescriber,
+    this.witness = '', this.dispensedBy = '', required this.recordedAt,
+  });
+
+  factory ControlledDrugEntry.fromMap(Map<String, dynamic> m) =>
+      ControlledDrugEntry(
+        id: m['id'] as String,
+        dispensationId: m['dispensation_id'] as String? ?? '',
+        formularyId: m['formulary_id'] as String? ?? '',
+        patientId: m['patient_id'] as String? ?? '',
+        quantity: (m['quantity'] as int?) ?? 0,
+        prescriber: m['prescriber'] as String? ?? '',
+        witness: m['witness'] as String? ?? '',
+        dispensedBy: m['dispensed_by'] as String? ?? '',
+        recordedAt: m['recorded_at'] as String? ?? '',
+      );
+}
+
+/// Joined worklist row for the pharmacy screen.
+class StockView {
+  final StockBatch batch;
+  final String drugName;
+  final String drugCode;
+  final bool controlled;
+
+  const StockView({
+    required this.batch, required this.drugName,
+    this.drugCode = '', this.controlled = false,
+  });
+
+  String get drugLabel => drugCode.isEmpty ? drugName : '$drugCode · $drugName';
+}
+
+class DispensationView {
+  final Dispensation dispensation;
+  final String drugName;
+  final String patientName;
+  final String mrn;
+
+  const DispensationView({
+    required this.dispensation, required this.drugName,
+    this.patientName = '', this.mrn = '',
+  });
+
+  String get patientLabel => mrn.isEmpty ? patientName : '$patientName · $mrn';
+}

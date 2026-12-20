@@ -40,7 +40,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     for (final page in [
-      'patients', 'chart', 'triage', 'adt', 'orders', 'meds', 'results', 'billing', 'conflicts',
+      'patients', 'chart', 'triage', 'careplans', 'adt', 'orders', 'meds',
+      'results', 'lims', 'pharmacy', 'billing', 'vault', 'conflicts',
       'sync', 'authz', 'continuity', 'audit', 'users', 'settings', 'dashboard',
     ]) {
       state.go(page);

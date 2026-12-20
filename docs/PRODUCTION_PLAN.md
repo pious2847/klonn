@@ -65,7 +65,7 @@ sorting, filtering, searching, pagination and configurable density.
 
 Status: user accounts, durable hash-chained audit, four-state entitlement
 engine, runtime settings/accessibility, and verified backup/restore are live
-and tested (schema v8 at the time; current schema is v14). Next work continues
+and tested (schema v8 at the time; current schema is v15). Next work continues
 in Phase 1.
 
 - User management: staff records, user accounts, role assignment, permission
@@ -113,6 +113,11 @@ in-memory-only passphrase, integrity verification with non-destructive
 quarantine, a dedicated vault worklist, and patient-scoped `writeVault`
 authorization. Vault lock state never affects clinical continuity.
 
+**Built in the sixth slice (schema v15):** pharmacy and formulary — a drug
+catalogue, FEFO batch stock with goods-received notes, atomic dispensing with a
+controlled-drug witness and register, and an append-only stock ledger with
+quarantine and signed adjustments.
+
 - Patient identity remaining: none of the core identity workflows; encrypted document vault is built.
 - Clinical documentation remaining: configurable form builder.
 - Scheduling remaining: calendar UI, referral workflow and waiting-time
@@ -133,7 +138,7 @@ authorization. Vault lock state never affects clinical continuity.
   control batches, TAT dashboard, report templates.
 - HeFRA equipment/staff registers and inspection pack.
 - Pharmacy: formulary, dispensing, stock/FEFO batches, expiry/quarantine,
-  controlled-drug register, goods received, pharmacy↔billing linkage.
+  controlled-drug register and goods received are built; pharmacy↔billing linkage remains.
 - Imaging: orders, scheduling, structured reports, critical flags, chart
   visibility and charge linkage.
 
@@ -170,6 +175,7 @@ authorization. Vault lock state never affects clinical continuity.
 | Orders / CPOE | partial | structured meds, interactions, order sets, routing |
 | Medication admin | built | withheld/refused, IV, nursing notes, risk assessments |
 | Lab results / LIMS | partial | specimen lifecycle built; catalogue, barcodes, aliquots, QC and TAT remain |
+| Pharmacy | built | formulary, FEFO stock, dispensing, controlled register; stock transfers and supplier returns remain |
 | Billing & claims | partial | tariffs, cashier, payments, rejections, AR |
 | Conflict review | built | more rules wired in; conflict analytics |
 | Sync & nodes | simulated | real LAN transport, real cloud SQL, verified restore |
@@ -191,7 +197,7 @@ authorization. Vault lock state never affects clinical continuity.
 
 ## Verification per capability
 
-`flutter analyze` clean · `flutter test` green (currently 148 tests) ·
+`flutter analyze` clean · `flutter test` green (currently 156 tests) ·
 repository tests for data invariants · widget test for the workflow · works
 with the network unplugged · Windows build passes. No capability is marked
 done otherwise.

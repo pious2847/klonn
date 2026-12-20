@@ -110,7 +110,7 @@ flutter run -d windows
   justified non-destructive merges. Absorbed records remain as aliases with a
   reviewer, reason and timestamp; `totalMoved` counts moved clinical rows, not
   the bookkeeping entry.
-- **Clinical record (v14)**: `vitals`, `clinical_notes`, `problem_list`,
+- **Clinical record (v15)**: `vitals`, `clinical_notes`, `problem_list`,
   `documents`, `appointments`, `queue_entries`, `consents` and
   `patient_identifiers` are append-oriented. Vitals are never overwritten;
   signed notes are terminal and amendments are linked rows; draft-only edits use
@@ -149,6 +149,15 @@ flutter run -d windows
   care-team scoped; every vault event is audited. Vault state is entirely
   optional to clinical work — entitlement, lockout and forgotten passphrase
   can never stop charting, triage or orders.
+- **Pharmacy (v15)**: `formulary_items`, `grn_sequence`, `stock_batches`,
+  `goods_receipts`, `dispensations`, `stock_events` and
+  `controlled_drug_register` implement real inventory. FEFO selection picks
+  the earliest-expiry usable batch atomically under a version check; a
+  dispense writes a terminal record, decrements the batch and appends a
+  before/after stock event in one transaction. Controlled drugs cannot be
+  dispensed without a witness and are written to the register. Quarantine and
+  signed adjustments append events and never rewrite history. `writePharmacy`
+  is patient-scoped and care-team scoped; lab and billing roles are denied.
 - **Clinical documentation**: `lib/domain/clinical_templates.dart` renders
   configurable SOAP-style headings into the existing immutable note body;
   `StructuredNote.fromAnyTemplate` reads every known heading so changing a
@@ -163,7 +172,7 @@ flutter run -d windows
   through `selectPatient(id)`. Sensitive notes and consent entries are masked
   when `viewSensitive` denies; the timeline still shows a withheld marker so
   the record is not silently incomplete.
-- **Backup**: `AppRepository.createBackup()` snapshots 40 tables with a SHA-256
+- **Backup**: `AppRepository.createBackup()` snapshots 47 tables with a SHA-256
   integrity hash. `restoreBackup(dryRun: true)` is non-destructive; a real
   restore needs `allowOverwrite: true` and takes a pre-restore snapshot first.
 - **Settings**: `AppState` persists a11y, density, notifications and facility
@@ -173,7 +182,7 @@ flutter run -d windows
   reference PDP. Forbids are evaluated first and always win; default is deny;
   every decision returns `(allowed, policyId, reason)`. Clinical plan writes
   use the additional patient-scoped `writePlan` action; billing and lab roles
-  are denied by default for plans; specimen work uses `writeSpecimen` and permits the lab role; vault writes use `writeVault`. Break-glass remains the only emergency route.
+  are denied by default for plans; specimen work uses `writeSpecimen` and permits the lab role; vault writes use `writeVault`; pharmacy writes use `writePharmacy`. Break-glass remains the only emergency route.
   - Screens must call `app.decide(action:..., patientId:...)` — never read a
     static boolean such as `role.sensitive`. `decide()` keeps a short in-memory
     session cache and appends the durable hash-chained audit event; the Audit

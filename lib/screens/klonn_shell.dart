@@ -14,6 +14,7 @@ import '../features/meds/medication_screen.dart';
 import '../features/triage/triage_screen.dart';
 import '../features/careplans/care_programmes_screen.dart';
 import '../features/lims/specimen_screen.dart';
+import '../features/pharmacy/pharmacy_screen.dart';
 import '../features/vault/document_vault_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/sync/sync_nodes_screen.dart';
@@ -224,6 +225,18 @@ class _KlonnShellState extends State<KlonnShell> {
           actorId: app.role.authzUserId,
           canWrite: (patientId) =>
               app.decide(action: 'writeSpecimen', patientId: patientId).allowed,
+        );
+      case 'pharmacy':
+        return PharmacyScreen(
+          repo: app.repo,
+          onToast: toast,
+          onOpenChart: (id) => context.read<AppState>().selectPatient(id),
+          actorId: app.role.authzUserId,
+          canWrite: (patientId) =>
+              app.decide(action: 'writePharmacy', patientId: patientId).allowed,
+          canManageStock: () => app.decide(
+            action: 'writePharmacy', patientId: 'p-102',
+          ).allowed,
         );
       case 'billing':
         return BillingScreen(

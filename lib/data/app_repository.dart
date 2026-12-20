@@ -2076,6 +2076,456 @@ class AppRepository {
     );
   }
 
+  // ---- Pharmacy formulary, FEFO stock and dispensing ----------------------
+  //
+  // Stock is never silently deleted. Every quantity change appends a
+  // `stock_events` row with before/after values and is mirrored to the durable
+  // audit chain. Dispensations and controlled-drug entries are terminal.
+
+  Future<FormularyItem> addFormularyItem({
+    required String code,
+    required String name,
+    String strength = '',
+    String form = '',
+    String unit = 'tablet',
+    String route = 'oral',
+    String category = 'general',
+    bool controlled = false,
+    required String actor,
+  }) async {
+    final c = code.trim();
+    final n = name.trim();
+    if (c.isEmpty || n.isEmpty) {
+      throw StateError('A formulary item needs a code and name');
+    }
+    final db = await _database;
+    final existing = await db.query(
+      'formulary_items', where: 'org_id = ? and code = ?',
+      whereArgs: ['org-1', c], limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      throw StateError('Formulary code $c already exists');
+    }
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('formulary_items', {
+      'id': id, 'org_id': 'org-1', 'code': c, 'name': n,
+      'strength': strength.trim(), 'form': form.trim(),
+      'unit': unit.trim().isEmpty ? 'tablet' : unit.trim(),
+      'route': route.trim().isEmpty ? 'oral' : route.trim(),
+      'category': category.trim().isEmpty ? 'general' : category.trim(),
+      'controlled': controlled ? 1 : 0, 'status': 'active',
+      'created_by': actor, 'version': 1,
+      'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'formulary_item_added', patientId: '',
+      reason: 'Formulary item added: $n ($c)',
+      context: {'formulary_id': id, 'controlled': controlled},
+    );
+    return (await db.query(
+      'formulary_items', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(FormularyItem.fromMap).first;
+  }
+
+  Future<List<FormularyItem>> formularyItems({bool activeOnly = false}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'formulary_items',
+      where: activeOnly ? "status = 'active'" : null,
+      orderBy: 'name COLLATE NOCASE, code',
+    );
+    return rows.map(FormularyItem.fromMap).toList();
+  }
+
+  Future<FormularyItem?> formularyItem(String id) async {
+    final rows = await dbQuery('formulary_items', 'id = ?', [id]);
+    return rows.isEmpty ? null : FormularyItem.fromMap(rows.first);
+  }
+
+  /// Durable per-year goods-received sequence, mirroring accession numbering.
+  Future<String> nextGrnNumber() async {
+    final db = await _database;
+    final year = DateTime.now().year;
+    final value = await db.transaction((txn) async {
+      final rows = await txn.query(
+        'grn_sequence', where: 'org_id = ?', whereArgs: ['org-1'], limit: 1,
+      );
+      final current = rows.isEmpty ? 0 : (rows.first['next_value'] as int?) ?? 0;
+      final storedYear = rows.isEmpty ? 0 : (rows.first['year'] as int?) ?? 0;
+      final next = storedYear == year ? current : 0;
+      final value = next + 1;
+      if (rows.isEmpty) {
+        await txn.insert('grn_sequence', {
+          'org_id': 'org-1', 'year': year, 'next_value': value,
+          'version': 1, 'created_at': _now(), 'updated_at': _now(),
+          'origin_node': 'WS-04',
+        });
+      } else {
+        await txn.update('grn_sequence', {
+          'year': year, 'next_value': value, 'updated_at': _now(),
+          'version': ((rows.first['version'] as int?) ?? 1) + 1,
+        }, where: 'org_id = ?', whereArgs: ['org-1']);
+      }
+      return value;
+    });
+    return 'GRN-$year-${value.toString().padLeft(5, '0')}';
+  }
+
+  /// Receive one batch into stock. Creates a GRN header, a stock event and the
+  /// batch in a single transaction so an interrupted delivery cannot leave a
+  /// half-recorded receipt.
+  Future<StockBatch> receiveStock({
+    required String formularyId,
+    required String batchNumber,
+    required String expiryDate,
+    required int quantity,
+    double unitCost = 0,
+    String location = 'pharmacy',
+    String supplier = 'Unknown supplier',
+    String notes = '',
+    required String actor,
+  }) async {
+    final drug = await formularyItem(formularyId);
+    if (drug == null) throw StateError('Formulary item $formularyId does not exist');
+    if (batchNumber.trim().isEmpty) throw StateError('A batch number is required');
+    if (DateTime.tryParse(expiryDate) == null) {
+      throw StateError('Expiry date must be valid');
+    }
+    if (quantity < 1) throw StateError('Received quantity must be positive');
+    final db = await _database;
+    final now = _now();
+    final id = const Uuid().v4();
+    final grn = await nextGrnNumber();
+    await db.transaction((txn) async {
+      await txn.insert('goods_receipts', {
+        'id': const Uuid().v4(), 'org_id': 'org-1', 'grn_number': grn,
+        'supplier': supplier.trim().isEmpty ? 'Unknown supplier' : supplier.trim(),
+        'received_at': now, 'received_by': actor, 'notes': notes.trim(),
+        'item_count': 1, 'version': 1,
+        'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+      });
+      await txn.insert('stock_batches', {
+        'id': id, 'org_id': 'org-1', 'formulary_id': formularyId,
+        'batch_number': batchNumber.trim(), 'expiry_date': expiryDate,
+        'quantity_on_hand': quantity, 'quantity_received': quantity,
+        'unit_cost': unitCost,
+        'location': location.trim().isEmpty ? 'pharmacy' : location.trim(),
+        'status': 'available', 'received_at': now, 'received_by': actor,
+        'grn_id': grn, 'version': 1,
+        'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+      });
+      await txn.insert('stock_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1',
+        'formulary_id': formularyId, 'stock_batch_id': id,
+        'event_type': 'received', 'quantity_before': 0, 'quantity_delta': quantity,
+        'quantity_after': quantity, 'reference_id': grn, 'actor': actor,
+        'reason': 'Goods received: $grn', 'occurred_at': now,
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+    });
+    await logClinicalAction(
+      actor: actor, action: 'stock_received', patientId: '',
+      reason: 'Received $quantity ${drug.label} batch ${batchNumber.trim()}',
+      context: {'stock_batch_id': id, 'grn': grn, 'formulary_id': formularyId},
+    );
+    return (await db.query(
+      'stock_batches', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(StockBatch.fromMap).first;
+  }
+
+  Future<List<StockView>> stockViews({String? formularyId, bool activeOnly = false}) async {
+    final db = await _database;
+    final where = <String>[];
+    final args = <Object?>[];
+    if (formularyId != null) {
+      where.add('formulary_id = ?');
+      args.add(formularyId);
+    }
+    if (activeOnly) {
+      where.add("status = 'available' AND quantity_on_hand > 0");
+    }
+    final rows = await db.query(
+      'stock_batches',
+      where: where.isEmpty ? null : where.join(' AND '),
+      whereArgs: where.isEmpty ? null : args,
+      orderBy: "CASE status WHEN 'quarantined' THEN 1 ELSE 0 END, expiry_date, batch_number",
+    );
+    final drugRows = await db.query('formulary_items');
+    return rows.map((row) {
+      final batch = StockBatch.fromMap(row);
+      final drug = drugRows.where((e) => e['id'] == batch.formularyId).toList();
+      return StockView(
+        batch: batch,
+        drugName: drug.isEmpty ? 'Unknown drug' : drug.first['name'] as String,
+        drugCode: drug.isEmpty ? '' : drug.first['code'] as String? ?? '',
+        controlled: drug.isNotEmpty && (drug.first['controlled'] as int?) == 1,
+      );
+    }).toList();
+  }
+
+  Future<List<StockEvent>> stockEvents(String batchId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'stock_events', where: 'stock_batch_id = ?', whereArgs: [batchId],
+      orderBy: 'occurred_at DESC, rowid DESC',
+    );
+    return rows.map(StockEvent.fromMap).toList();
+  }
+
+  Future<List<GoodsReceipt>> goodsReceipts() async {
+    final db = await _database;
+    final rows = await db.query('goods_receipts', orderBy: 'received_at DESC');
+    return rows.map(GoodsReceipt.fromMap).toList();
+  }
+
+  /// FEFO selection: the earliest-expiry available batch with enough stock.
+  /// Quarantined, exhausted and expired batches are never selected.
+  Future<StockBatch?> _fefoBatch(String formularyId, int quantity) async {
+    final db = await _database;
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final rows = await db.query(
+      'stock_batches',
+      where: "formulary_id = ? AND status = 'available' AND quantity_on_hand >= ? AND expiry_date >= ?",
+      whereArgs: [formularyId, quantity, today],
+      orderBy: 'expiry_date ASC, quantity_on_hand DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : StockBatch.fromMap(rows.first);
+  }
+
+  Future<Dispensation> dispense({
+    required String patientId,
+    required String formularyId,
+    required int quantity,
+    String? stockBatchId,
+    String? orderId,
+    String route = 'oral',
+    String frequency = '',
+    int durationDays = 0,
+    String prescriber = '',
+    String witness = '',
+    String notes = '',
+    required String actor,
+  }) async {
+    if ((await patient(patientId)) == null) {
+      throw StateError('Patient $patientId does not exist');
+    }
+    final drug = await formularyItem(formularyId);
+    if (drug == null || !drug.isActive) {
+      throw StateError('Formulary item $formularyId is not available');
+    }
+    if (quantity < 1) throw StateError('Dispensed quantity must be positive');
+    if (orderId != null) {
+      final rows = await dbQuery('orders', 'id = ?', [orderId]);
+      if (rows.isEmpty) throw StateError('Order $orderId does not exist');
+      if (rows.first['patient_id'] != patientId) {
+        throw StateError('The order belongs to a different patient');
+      }
+    }
+    if (drug.controlled && witness.trim().isEmpty) {
+      throw StateError('A controlled drug dispense requires a witness');
+    }
+
+    final db = await _database;
+    final now = _now();
+    final id = const Uuid().v4();
+    StockBatch? batch;
+    if (stockBatchId != null) {
+      final rows = await db.query(
+        'stock_batches', where: 'id = ?', whereArgs: [stockBatchId], limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Stock batch $stockBatchId does not exist');
+      final selected = StockBatch.fromMap(rows.first);
+      if (selected.formularyId != formularyId) {
+        throw StateError('The batch does not hold this drug');
+      }
+      batch = selected;
+    } else {
+      batch = await _fefoBatch(formularyId, quantity);
+    }
+    if (batch == null) {
+      throw StateError('No available stock batch can supply $quantity units');
+    }
+    final chosen = batch;
+    if (!chosen.isUsable) {
+      throw StateError('The selected stock batch is not available');
+    }
+    if (chosen.quantityOnHand < quantity) {
+      throw StateError('Insufficient stock in the selected batch');
+    }
+    final after = chosen.quantityOnHand - quantity;
+    await db.transaction((txn) async {
+      final latest = await txn.query(
+        'stock_batches', where: 'id = ? and version = ?',
+        whereArgs: [chosen.id, chosen.version], limit: 1,
+      );
+      if (latest.isEmpty) {
+        throw StateError('Stock changed on another workstation; reload before retrying');
+      }
+      await txn.update('stock_batches', {
+        'quantity_on_hand': after,
+        'status': after == 0 ? 'exhausted' : 'available',
+        'updated_at': now, 'version': ((latest.first['version'] as int?) ?? 1) + 1,
+      }, where: 'id = ? and version = ?', whereArgs: [chosen.id, chosen.version]);
+      await txn.insert('dispensations', {
+        'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+        'formulary_id': formularyId, 'stock_batch_id': chosen.id,
+        'order_id': orderId, 'quantity': quantity,
+        'route': route.trim().isEmpty ? 'oral' : route.trim(),
+        'frequency': frequency.trim(), 'duration_days': durationDays,
+        'prescriber': prescriber.trim(), 'dispensed_by': actor,
+        'dispensed_at': now, 'status': 'dispensed',
+        'controlled': drug.controlled ? 1 : 0, 'notes': notes.trim(),
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+      await txn.insert('stock_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1',
+        'formulary_id': formularyId, 'stock_batch_id': chosen.id,
+        'event_type': 'dispensed', 'quantity_before': chosen.quantityOnHand,
+        'quantity_delta': -quantity, 'quantity_after': after,
+        'patient_id': patientId, 'reference_id': id, 'actor': actor,
+        'reason': 'Dispensed to $patientId', 'occurred_at': now,
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+      if (drug.controlled) {
+        await txn.insert('controlled_drug_register', {
+          'id': const Uuid().v4(), 'org_id': 'org-1',
+          'dispensation_id': id, 'formulary_id': formularyId,
+          'patient_id': patientId, 'quantity': quantity,
+          'prescriber': prescriber.trim(), 'witness': witness.trim(),
+          'dispensed_by': actor, 'recorded_at': now,
+          'version': 1, 'created_at': now, 'updated_at': now,
+          'origin_node': 'WS-04',
+        });
+      }
+    });
+    await logClinicalAction(
+      actor: actor, action: 'drug_dispensed', patientId: patientId,
+      reason: 'Dispensed $quantity ${drug.label}',
+      context: {
+        'dispensation_id': id, 'stock_batch_id': chosen.id,
+        'controlled': drug.controlled, 'order_id': orderId,
+      },
+    );
+    return (await db.query(
+      'dispensations', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(Dispensation.fromMap).first;
+  }
+
+  Future<List<DispensationView>> dispensationViews({String? patientId}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'dispensations',
+      where: patientId == null ? null : 'patient_id = ?',
+      whereArgs: patientId == null ? null : [patientId],
+      orderBy: 'dispensed_at DESC',
+    );
+    final drugRows = await db.query('formulary_items');
+    final patientRows = await patients();
+    return rows.map((row) {
+      final d = Dispensation.fromMap(row);
+      final drug = drugRows.where((e) => e['id'] == d.formularyId).toList();
+      final p = patientRows.where((e) => e.id == d.patientId).toList();
+      return DispensationView(
+        dispensation: d,
+        drugName: drug.isEmpty ? 'Unknown drug' : drug.first['name'] as String,
+        patientName: p.isEmpty ? 'Unknown patient' : p.first.fullName,
+        mrn: p.isEmpty ? '' : p.first.mrn,
+      );
+    }).toList();
+  }
+
+  Future<List<ControlledDrugEntry>> controlledDrugRegister() async {
+    final db = await _database;
+    final rows = await db.query('controlled_drug_register', orderBy: 'recorded_at DESC');
+    return rows.map(ControlledDrugEntry.fromMap).toList();
+  }
+
+  Future<void> quarantineStock(
+    String batchId, {
+    required String reason,
+    required String actor,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw StateError('A quarantine needs a reason');
+    }
+    final db = await _database;
+    final now = _now();
+    final rows = await db.query(
+      'stock_batches', where: 'id = ?', whereArgs: [batchId], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Stock batch not found');
+    final batch = StockBatch.fromMap(rows.first);
+    if (batch.status == 'quarantined') {
+      throw StateError('The stock batch is already quarantined');
+    }
+    await db.transaction((txn) async {
+      await txn.update('stock_batches', {
+        'status': 'quarantined', 'updated_at': now,
+        'version': ((rows.first['version'] as int?) ?? 1) + 1,
+      }, where: 'id = ? and version = ?', whereArgs: [batchId, rows.first['version']]);
+      await txn.insert('stock_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1',
+        'formulary_id': batch.formularyId, 'stock_batch_id': batchId,
+        'event_type': 'quarantined', 'quantity_before': batch.quantityOnHand,
+        'quantity_delta': 0, 'quantity_after': batch.quantityOnHand,
+        'actor': actor, 'reason': reason.trim(), 'occurred_at': now,
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+    });
+    await logClinicalAction(
+      actor: actor, action: 'stock_quarantined', patientId: '',
+      reason: reason.trim(),
+      context: {'stock_batch_id': batchId, 'formulary_id': batch.formularyId},
+    );
+  }
+
+  /// A signed correction. Never edits history — a new event records the delta.
+  Future<void> adjustStock(
+    String batchId, {
+    required int delta,
+    required String reason,
+    required String actor,
+  }) async {
+    if (delta == 0) throw StateError('A stock adjustment needs a non-zero delta');
+    if (reason.trim().isEmpty) throw StateError('A stock adjustment needs a reason');
+    final db = await _database;
+    final now = _now();
+    final rows = await db.query(
+      'stock_batches', where: 'id = ?', whereArgs: [batchId], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Stock batch not found');
+    final batch = StockBatch.fromMap(rows.first);
+    final after = batch.quantityOnHand + delta;
+    if (after < 0) throw StateError('A stock adjustment cannot make quantity negative');
+    await db.transaction((txn) async {
+      await txn.update('stock_batches', {
+        'quantity_on_hand': after,
+        'status': after == 0 ? 'exhausted' : batch.status,
+        'updated_at': now, 'version': ((rows.first['version'] as int?) ?? 1) + 1,
+      }, where: 'id = ? and version = ?', whereArgs: [batchId, rows.first['version']]);
+      await txn.insert('stock_events', {
+        'id': const Uuid().v4(), 'org_id': 'org-1',
+        'formulary_id': batch.formularyId, 'stock_batch_id': batchId,
+        'event_type': 'adjusted', 'quantity_before': batch.quantityOnHand,
+        'quantity_delta': delta, 'quantity_after': after,
+        'actor': actor, 'reason': reason.trim(), 'occurred_at': now,
+        'version': 1, 'created_at': now, 'updated_at': now,
+        'origin_node': 'WS-04',
+      });
+    });
+    await logClinicalAction(
+      actor: actor, action: 'stock_adjusted', patientId: '',
+      reason: reason.trim(),
+      context: {'stock_batch_id': batchId, 'delta': delta, 'after': after},
+    );
+  }
+
   // ---- LIMS specimen lifecycle -------------------------------------------
   //
   // A specimen moves only through documented transitions. Every movement is
@@ -4206,6 +4656,8 @@ class AppRepository {
     'care_plan_status_history', 'programme_enrolments',
     'lab_specimens', 'specimen_events', 'accession_sequence',
     'vault_config', 'vault_events',
+    'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
+    'dispensations', 'stock_events', 'controlled_drug_register',
     'appointments', 'queue_entries', 'consents',
     'patient_identifiers', 'patient_aliases', 'merge_history',
     'beds', 'encounters', 'orders',

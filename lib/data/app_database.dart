@@ -15,7 +15,7 @@ class AppDatabase {
   /// Optional DB path override, used by tests to isolate each file.
   String? testPath;
 
-  static const int schemaVersion = 14;
+  static const int schemaVersion = 15;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -359,6 +359,13 @@ class AppDatabase {
       await _addColumnIfMissing(db, 'documents', 'encrypted_at TEXT');
       await _addColumnIfMissing(db, 'documents', "vault_status TEXT NOT NULL DEFAULT 'plaintext'");
     }
+    if (oldV < 15) {
+      // Pharmacy formulary, FEFO stock batches, dispensing and controlled-drug
+      // register. Additive only: no existing clinical row is changed.
+      for (final stmt in _pharmacySchema) {
+        await db.execute(stmt);
+      }
+    }
   }
 
   Future<void> _addColumnIfMissing(Database db, String table, String ddl) async {
@@ -440,6 +447,88 @@ const List<String> _carePlanSchema = [
 
 /// Encrypted document vault. The passphrase is deliberately absent: only a
 /// random salt, a verifier and an event trail are stored on disk.
+/// Pharmacy formulary, FEFO stock batches, goods-received notes, dispensing and
+/// the controlled-drug register. Defined once so fresh installs and additive
+/// v15 upgrades can never drift apart. Stock is never silently deleted: every
+/// movement is appended to `stock_events`; dispensations are terminal records.
+const List<String> _pharmacySchema = [
+  '''CREATE TABLE IF NOT EXISTS formulary_items (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, code TEXT NOT NULL,
+    name TEXT NOT NULL, strength TEXT NOT NULL DEFAULT '', form TEXT NOT NULL DEFAULT '',
+    unit TEXT NOT NULL DEFAULT 'tablet', route TEXT NOT NULL DEFAULT 'oral',
+    category TEXT NOT NULL DEFAULT 'general', controlled INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active', created_by TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT,
+    UNIQUE(org_id, code)
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_formulary_code ON formulary_items(code, status)''',
+  '''CREATE TABLE IF NOT EXISTS grn_sequence (
+    org_id TEXT PRIMARY KEY, year INTEGER NOT NULL, next_value INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE TABLE IF NOT EXISTS stock_batches (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, formulary_id TEXT NOT NULL,
+    batch_number TEXT NOT NULL, expiry_date TEXT NOT NULL,
+    quantity_on_hand INTEGER NOT NULL, quantity_received INTEGER NOT NULL,
+    unit_cost REAL NOT NULL DEFAULT 0, location TEXT NOT NULL DEFAULT 'pharmacy',
+    status TEXT NOT NULL DEFAULT 'available', received_at TEXT NOT NULL,
+    received_by TEXT NOT NULL, grn_id TEXT,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_stock_fefo ON stock_batches(formulary_id, status, expiry_date)''',
+  '''CREATE TABLE IF NOT EXISTS goods_receipts (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, grn_number TEXT NOT NULL UNIQUE,
+    supplier TEXT NOT NULL, received_at TEXT NOT NULL, received_by TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '', item_count INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE TABLE IF NOT EXISTS dispensations (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, patient_id TEXT NOT NULL,
+    formulary_id TEXT NOT NULL, stock_batch_id TEXT NOT NULL,
+    order_id TEXT, quantity INTEGER NOT NULL,
+    route TEXT NOT NULL DEFAULT 'oral', frequency TEXT NOT NULL DEFAULT '',
+    duration_days INTEGER NOT NULL DEFAULT 0,
+    prescriber TEXT NOT NULL DEFAULT '', dispensed_by TEXT NOT NULL,
+    dispensed_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'dispensed',
+    controlled INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_dispensations_patient ON dispensations(patient_id, dispensed_at DESC)''',
+  '''CREATE INDEX IF NOT EXISTS idx_dispensations_batch ON dispensations(stock_batch_id)''',
+  '''CREATE TABLE IF NOT EXISTS stock_events (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, formulary_id TEXT NOT NULL,
+    stock_batch_id TEXT NOT NULL, event_type TEXT NOT NULL,
+    quantity_before INTEGER NOT NULL, quantity_delta INTEGER NOT NULL,
+    quantity_after INTEGER NOT NULL, patient_id TEXT NOT NULL DEFAULT '',
+    reference_id TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '', occurred_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_stock_events_batch ON stock_events(stock_batch_id, occurred_at DESC)''',
+  '''CREATE TABLE IF NOT EXISTS controlled_drug_register (
+    id TEXT PRIMARY KEY, org_id TEXT NOT NULL, dispensation_id TEXT NOT NULL,
+    formulary_id TEXT NOT NULL, patient_id TEXT NOT NULL,
+    quantity INTEGER NOT NULL, prescriber TEXT NOT NULL,
+    witness TEXT NOT NULL DEFAULT '', dispensed_by TEXT NOT NULL,
+    recorded_at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    synced_at TEXT, origin_node TEXT
+  )''',
+  '''CREATE INDEX IF NOT EXISTS idx_controlled_register_drug ON controlled_drug_register(formulary_id, recorded_at DESC)''',
+];
+
 const List<String> _vaultSchema = [
   '''CREATE TABLE IF NOT EXISTS vault_config (
     id TEXT PRIMARY KEY, org_id TEXT NOT NULL UNIQUE, salt BLOB NOT NULL,
@@ -611,6 +700,7 @@ const List<String> _schema = [
   ..._carePlanSchema,
   ..._vaultSchema,
   ..._limsSchema,
+  ..._pharmacySchema,
   '''CREATE TABLE appointments (
     id TEXT PRIMARY KEY, org_id TEXT NOT NULL, patient_id TEXT NOT NULL,
     appointment_type TEXT NOT NULL, department TEXT NOT NULL,
