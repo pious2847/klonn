@@ -65,7 +65,7 @@ sorting, filtering, searching, pagination and configurable density.
 
 Status: user accounts, durable hash-chained audit, four-state entitlement
 engine, runtime settings/accessibility, and verified backup/restore are live
-and tested (schema v8 at the time; current schema is v13). Next work continues
+and tested (schema v8 at the time; current schema is v14). Next work continues
 in Phase 1.
 
 - User management: staff records, user accounts, role assignment, permission
@@ -107,7 +107,13 @@ request, collection, durable accessioning, laboratory receipt, rejection with
 reason, and result linkage, with an append-only chain-of-custody view and
 patient-scoped `writeSpecimen` authorization.
 
-- Patient identity remaining: encrypted document file vault.
+**Built in the fifth slice (schema v14):** an encrypted document vault —
+AES-256-GCM authenticated encryption with PBKDF2-HMAC-SHA256 session keys,
+in-memory-only passphrase, integrity verification with non-destructive
+quarantine, a dedicated vault worklist, and patient-scoped `writeVault`
+authorization. Vault lock state never affects clinical continuity.
+
+- Patient identity remaining: none of the core identity workflows; encrypted document vault is built.
 - Clinical documentation remaining: configurable form builder.
 - Scheduling remaining: calendar UI, referral workflow and waiting-time
   analytics. The flow board and explicit state machines now exist.
@@ -156,7 +162,7 @@ patient-scoped `writeSpecimen` authorization.
 | Module | Status | Work still required |
 |---|---|---|
 | Command Center | partial | formal KPI definitions, TAT/occupancy, saved views, drill-down |
-| Patients | partial | identity workflows built; encrypted document vault remains |
+| Patients | partial | identity workflows and encrypted document vault built; advanced search/merge UI refinements remain |
 | Patient Chart | partial | structured SOAP/ICD documentation, care-plan and programme panels built; immunisations and form builder remain |
 | Triage & Queue | built | waiting-time analytics, calendar and referral workflow remain |
 | Care Plans & Programmes | built | outcome dashboards, protocol-driven care pathways and reminders remain |
@@ -185,7 +191,7 @@ patient-scoped `writeSpecimen` authorization.
 
 ## Verification per capability
 
-`flutter analyze` clean · `flutter test` green (currently 143 tests) ·
+`flutter analyze` clean · `flutter test` green (currently 148 tests) ·
 repository tests for data invariants · widget test for the workflow · works
 with the network unplugged · Windows build passes. No capability is marked
 done otherwise.

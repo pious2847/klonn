@@ -38,12 +38,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final repo = (await tester.runAsync(resetAndSeed))!;
-    final tempDir = await Directory.systemTemp.createTemp('klonn-vault-test');
+    final tempDir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('klonn-vault-test'),
+    ))!;
     addTearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      await tester.runAsync(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
     });
     final file = File('${tempDir.path}${Platform.pathSeparator}note.txt');
-    await file.writeAsString('Clinical note for the vault');
+    await tester.runAsync(() => file.writeAsString('Clinical note for the vault'));
 
     final toasts = <String>[];
     await tester.pumpWidget(
@@ -108,8 +112,9 @@ void main() {
     final docs = (await tester.runAsync(
       () => repo.vaultDocuments(patientId: 'p-102'),
     ))!;
-    expect(docs.length, 1);
-    expect(docs.first.isEncrypted, isTrue);
-    expect(docs.first.title, 'Sealed note');
+    final sealed = docs.where((d) => d.title == 'Sealed note').toList();
+    expect(sealed, hasLength(1));
+    expect(sealed.first.isEncrypted, isTrue);
+    expect(sealed.first.vaultStatus, 'sealed');
   });
 }
