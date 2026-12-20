@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Management System — Reconnaissance Dossier</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --surface:#ffffff;
+    --surface-2:#f1f3f6;
+    --ink:#16202c;
+    --ink-2:#425066;
+    --ink-3:#6b7889;
+    --line:#dfe4ea;
+    --line-2:#ebeff3;
+    --accent:#125b8a;
+    --accent-soft:#e8f1f8;
+    --accent-2:#0e7c86;
+    --gold:#a8791a;
+    --gold-soft:#fbf3e2;
+    --crimson:#a3273f;
+    --crimson-soft:#fbeaee;
+    --green:#1e7a54;
+    --green-soft:#e7f4ee;
+    --shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* Layout */
+  .wrap{max-width:1420px;margin:0 auto;display:grid;grid-template-columns:246px minmax(0,1fr);gap:38px;padding:0 38px 90px}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 8px 40px 0;border-right:1px solid var(--line)}
+  .toc .brand{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .toc .ver{font-size:11px;color:var(--ink-3);margin-bottom:24px}
+  .toc a{display:block;padding:7px 12px;margin:1px 0;border-radius:8px;color:var(--ink-2);font-size:13px;line-height:1.35;border-left:2px solid transparent}
+  .toc a:hover{background:var(--surface);color:var(--accent);text-decoration:none}
+  .toc a.active{background:var(--accent-soft);color:var(--accent);font-weight:650;border-left-color:var(--accent)}
+  .toc .grp{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin:20px 12px 7px}
+
+  main{min-width:0;padding-top:30px}
+
+  /* Cover */
+  .cover{
+    background:linear-gradient(135deg,#0d2b40 0%,#125b8a 55%,#0e7c86 100%);
+    color:#fff;border-radius:20px;padding:48px 50px 42px;position:relative;overflow:hidden;box-shadow:var(--shadow)
+  }
+  .cover:after{content:"";position:absolute;right:-70px;top:-90px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.055)}
+  .cover:before{content:"";position:absolute;right:80px;bottom:-170px;width:330px;height:330px;border-radius:50%;background:rgba(255,255,255,.04)}
+  .eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;opacity:.82;font-weight:700}
+  .cover h1{font-size:40px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em;max-width:800px;font-weight:760}
+  .cover p.lede{font-size:16px;opacity:.92;max-width:760px;margin:0 0 26px;line-height:1.6}
+  .metarow{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+  .metarow span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600}
+
+  /* Section scaffolding */
+  section{margin-top:54px;scroll-margin-top:18px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-num{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.1em;padding-top:5px}
+  h2{font-size:27px;letter-spacing:-.02em;margin:0;font-weight:740;line-height:1.25}
+  .sec-sub{color:var(--ink-2);margin:6px 0 24px;max-width:900px;font-size:14.5px}
+  h3{font-size:17px;margin:32px 0 12px;font-weight:700;letter-spacing:-.01em}
+  h4{font-size:14px;margin:20px 0 8px;font-weight:700;color:var(--ink-2)}
+  p{margin:0 0 13px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card.tight{padding:18px 20px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:1050px){.wrap{grid-template-columns:1fr;padding:0 20px 60px}nav.toc{display:none}.grid2,.grid3{grid-template-columns:1fr}.cover{padding:34px 26px}.cover h1{font-size:30px}}
+
+  /* Callouts */
+  .verdict{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .verdict strong{color:var(--accent)}
+  .warn{border-left:4px solid var(--crimson);background:var(--crimson-soft);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .warn strong{color:var(--crimson)}
+  .note{border-left:4px solid var(--gold);background:var(--gold-soft);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .note strong{color:var(--gold)}
+  .good{border-left:4px solid var(--green);background:var(--green-soft);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .good strong{color:var(--green)}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);margin:14px 0 20px}
+  table{border-collapse:collapse;width:100%;font-size:13.2px;min-width:640px}
+  th{text-align:left;background:var(--surface-2);font-weight:700;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+  td strong{font-weight:680}
+
+  /* Badges */
+  .badge{display:inline-block;font-size:10.5px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:100px;white-space:nowrap;line-height:1.5}
+  .b-crit{background:var(--crimson-soft);color:var(--crimson)}
+  .b-core{background:var(--accent-soft);color:var(--accent)}
+  .b-diff{background:var(--green-soft);color:var(--green)}
+  .b-later{background:var(--gold-soft);color:var(--gold)}
+  .b-no{background:#eef0f3;color:var(--ink-3)}
+  .sev{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+  .s-hi{background:#c0392b}.s-md{background:#d68910}.s-lo{background:#2e8b62}
+
+  /* Stat strip */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+  @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+  .stat .n{font-size:26px;font-weight:780;letter-spacing:-.03em;color:var(--accent);line-height:1.1}
+  .stat .t{font-size:11.5px;color:var(--ink-2);margin-top:7px;line-height:1.4}
+
+  /* Lists */
+  ul.clean,ol.clean{margin:8px 0 14px;padding-left:20px}
+  ul.clean li,ol.clean li{margin-bottom:7px}
+  ul.clean li::marker{color:var(--accent)}
+  .check li{list-style:none;position:relative;padding-left:26px;margin-bottom:9px}
+  .check li:before{content:"✓";position:absolute;left:0;top:0;color:var(--green);font-weight:800}
+  .cross li{list-style:none;position:relative;padding-left:26px;margin-bottom:9px}
+  .cross li:before{content:"✕";position:absolute;left:0;top:0;color:var(--crimson);font-weight:800}
+
+  /* Do / Don't panels */
+  .dopanel{border-radius:14px;padding:22px 24px;border:1px solid}
+  .do{background:var(--green-soft);border-color:#c8e4d5}
+  .dont{background:var(--crimson-soft);border-color:#f2d0d8}
+  .dopanel h3{margin:0 0 14px;font-size:16px}
+  .do h3{color:var(--green)}.dont h3{color:var(--crimson)}
+  .dopanel ul{padding-left:20px;margin:0;font-size:13.6px}
+  .dopanel li{margin-bottom:9px}
+
+  /* Source list */
+  .src{font-size:12.3px;color:var(--ink-2)}
+  .src ol{padding-left:22px}
+  .src li{margin-bottom:9px}
+  .src .tag{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px;margin-right:6px;color:var(--ink-3);font-weight:700}
+
+  /* Footer */
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+
+  /* Print */
+  @media print{
+    body{background:#fff;font-size:11px}
+    nav.toc{display:none}.wrap{display:block;padding:0;max-width:none}
+    .cover{border-radius:0;color:#000;background:none;border-bottom:3px solid #125b8a;padding:0 0 20px}
+    .cover h1,.cover p.lede{color:#000}.metarow span{border:1px solid #999;background:none;color:#000}
+    .card,.stat,.table-wrap{box-shadow:none;break-inside:avoid}
+    section{break-before:auto;margin-top:28px}
+    h2{break-after:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="toc">
+  <div class="brand">Reconnaissance Dossier</div>
+  <div class="ver">HMS / LIS · v1.0 · 17 Dec 2026</div>
+  <div class="grp">Orient</div>
+  <a href="#exec">Executive summary</a>
+  <a href="#scope">Scope & method</a>
+  <div class="grp">Evidence</div>
+  <a href="#landscape">System landscape</a>
+  <a href="#features">Feature benchmark</a>
+  <a href="#ghana">Ghana reality check</a>
+  <div class="grp">Design</div>
+  <a href="#architecture">Offline-first architecture</a>
+  <a href="#updates">In-app updates</a>
+  <a href="#security">Security & compliance</a>
+  <a href="#devices">Device integration</a>
+  <div class="grp">Decide</div>
+  <a href="#priority">Critical vs core vs later</a>
+  <a href="#risks">Risk register</a>
+  <a href="#dosdonts">Do's & Don'ts</a>
+  <a href="#innovation">Innovation opportunities</a>
+  <a href="#next">Decisions & next steps</a>
+  <div class="grp">Appendix</div>
+  <a href="#sources">Sources</a>
+</nav>
+
+<main>
+
+<header class="cover">
+  <div class="eyebrow">Pre-build research · Information gathering phase</div>
+  <h1>Hospital Management System<br>Reconnaissance Dossier</h1>
+  <p class="lede">Feature, architecture, security and risk analysis for an offline-first, LAN-operable, Flutter-based hospital information system — benchmarked against global platforms and the Ghanaian ecosystem.</p>
+  <div class="metarow">
+    <span>Phase: Reconnaissance — not build</span>
+    <span>Research date: 17 Dec 2026</span>
+    <span>Scope: HIS + LIS + interoperability + IoMT</span>
+    <span>Decision-orientated</span>
+  </div>
+</header>
+
+<!-- EXECUTIVE SUMMARY -->
+<section id="exec">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Executive summary</h2></div>
+  <p class="sec-sub">The concept is viable, but four decisions made now will determine whether it succeeds or becomes another abandoned hospital IT project. The hard part is not the Flutter UI — it is the data authority model, offline replication semantics, update/distribution channel, and compliance posture.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n">3 layers</div><div class="t">HIS/EHR, LIS/LIMS and interoperability are distinct products — conflating them is the most common design error.</div></div>
+    <div class="stat"><div class="n">7 ideals</div><div class="t">Local-first design goals; a hospital should target offline-first with a defined system of record, not pure local-first.</div></div>
+    <div class="stat"><div class="n">3-2-1-1-0</div><div class="t">Backup rule that survives ransomware: 3 copies, 2 media, 1 offsite, 1 immutable/offline, 0 unverified restores.</div></div>
+    <div class="stat"><div class="n">4 standards</div><div class="t">IEEE 11073, HL7 v2/FHIR, DICOMweb and security profiles each own one layer of device integration.</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">The six headline findings</h3>
+    <ol class="clean">
+      <li><strong>Build HIS-first, with a lab module — or explicitly build a true LIS.</strong> A hospital lab serving its own wards is best served by an integrated LIS inside the HIS, because orders, results and charges live on one patient record. Accreditation-grade QC, analyser middleware, anatomic pathology, blood bank and outreach work need a dedicated LIS. Deciding which you are changes the data model. <span class="badge b-crit">Critical decision</span></li>
+      <li><strong>"Every device has a full copy of the database" is the right instinct with a dangerous implementation.</strong> It is exactly the local-first pattern that gives instant, spinner-free operation — but full replication to every workstation multiplies your PHI breach surface, sync traffic and metadata growth. The mature pattern is <em>partial replication by role and ward</em>, with a durable outbox and an explicit, server-authoritative rule for clinical invariants.</li>
+      <li><strong>Do not use automatic CRDT merge for clinical facts.</strong> CRDTs are excellent for notes, settings and collaborative text. They cannot safely merge two concurrent changes to allergies, medication orders, specimen results or account balances — business invariants and ledgers must be arbitrated by an authoritative rule set. Silent "last write wins" on a patient record is a patient-safety event.</li>
+      <li><strong>Offline updates are a distribution-channel decision, not a Flutter decision.</strong> Flutter compiles Dart to machine code, so there is no official CodePush. Self-updating installers are permitted in enterprise/self-hosted distribution but prohibited on Google Play and constrained on the App Store. Windows MSIX + <code>.appinstaller</code> over a LAN share is the cleanest offline self-update path for your scenario.</li>
+      <li><strong>Compliance is an architecture input, not a launch checklist.</strong> Unique user IDs, immutable audit logs that are actually reviewed, break-glass access, encryption with separated keys, documented risk analysis, and tested restores are all design-time requirements. In Ghana, health data is "special personal data" under Act 843, and DPC registration is mandatory before processing.</li>
+      <li><strong>Device integration should begin read-only, through a gateway.</strong> Ingest observations from a certified integration gateway into a time-series store; do not let the app control devices or distribute clinical alarms in v1. Remote control and alarm distribution are safety-critical and still being standardised internationally.</li>
+    </ol>
+  </div>
+
+  <div class="verdict"><strong>Bottom line:</strong> The differentiator in this market is not feature count — it is <strong>trustworthy operation when the network is down</strong>, with provable data integrity and clinical safety. That is achievable, but only if the sync and authority model is designed first and the feature list is subordinated to it.</div>
+</section>
+
+<!-- SCOPE -->
+<section id="scope">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Scope & method</h2></div>
+  <p class="sec-sub">This is reconnaissance: a structured evidence base for later design decisions. No code, no product spec, no architecture commitment is being made here.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Questions this dossier answers</h4>
+      <ul class="clean">
+        <li>What do mature systems actually include, and what is genuinely core?</li>
+        <li>Which Ghana-specific realities (NHIA, HeFRA, DHIMS-2, connectivity, power) are architectural requirements?</li>
+        <li>How do offline-first databases, LAN replication and cloud sync fit together without corrupting clinical data?</li>
+        <li>How can a Flutter app self-update in an offline/enterprise setting?</li>
+        <li>What security, privacy and backup controls are non-negotiable?</li>
+        <li>How do we safely connect monitors and telemetry?</li>
+        <li>What should be cut, deferred, or innovated?</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Method & evidence quality</h4>
+      <p>Multi-source deep research across vendor documentation, peer-reviewed literature (including a 2025 systematic review of 89 HIS architecture studies), standards bodies (IEEE, HL7, IHE, ISO/IEC), regulators (HHS OCR, FDA, Ghana DPC), and implementation case studies.</p>
+      <p style="margin-bottom:0"><strong>Caveats:</strong> vendor scale figures are self-published and should be verified per country; market-share numbers vary by source; Ghana's LHIMS→GHIMS and INLIS status is contested and changing. Compliance notes are research summaries, <strong>not legal advice</strong> — confirm with Ghanaian counsel and the DPC.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LANDSCAPE -->
+<section id="landscape">
+  <div class="sec-head"><span class="sec-num">03</span><h2>System landscape: three layers, not one</h2></div>
+  <p class="sec-sub">The market conflates three product categories. Recognition of the seam between them is the single most useful analytical move at this stage.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>What it owns</th><th>Representative systems</th><th>Implication for this project</th></tr></thead>
+      <tbody>
+        <tr><td><strong>HIS / EHR / HMIS</strong></td><td>Registration, ADT, CPOE, clinical documentation, pharmacy, radiology, scheduling, revenue cycle, patient portal; usually a lab module inside it</td><td>Epic, Oracle Health (Cerner Millennium), MEDITECH Expanse, TrakCare, Dedalus ORBIS; open source: Bahmni/OpenMRS, OpenEMR</td><td>This is the primary product being proposed. Its patient index and order/result workflow are the backbone.</td></tr>
+        <tr><td><strong>LIS / LIMS</strong></td><td>Accessioning, specimen tracking, worklists, analyser interfacing, QC, validation, reporting; outreach clients and independent billing</td><td>Epic Beaker, Oracle PathNet, Clinisys GLIMS, SCC SoftLab, CGM LABDAQ, Sunquest; open source: OpenELIS Global, SENAITE, BLIS, iqLIS</td><td>Integrated module vs dedicated LIMS is a fork in the road. A standalone/reference lab needs a true LIS.</td></tr>
+        <tr><td><strong>Interoperability & reporting</strong></td><td>Message routing, FHIR repositories, national reporting</td><td>HL7 v2 (MLLP), FHIR R4, HAPI FHIR, Mirth/NextConnect, OpenHIM, IHE profiles, DHIS2/DHIMS-2</td><td>Not optional in Ghana. Without a named FHIR/DHIS2 contract you will build another isolated system.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note"><strong>Key principle from the field:</strong> the real risk is not which category you choose but the <strong>gap between systems</strong> — results that never reach the doctor, tests that never get billed, patient names re-typed. If two systems run, the interface contract (orders in, results back, billing, ownership) must be written down.</div>
+
+  <h3>What the dominant platforms teach us</h3>
+  <div class="grid2">
+    <div class="card tight">
+      <h4>Epic — one clinical truth, split stores</h4>
+      <p style="margin-bottom:0">Its defining architecture is a three-database split: <strong>Chronicles</strong> (hierarchical, tree-structured operational store on InterSystems IRIS/Caché with MUMPS lineage — extremely fast for one patient's longitudinal chart, deliberately poor at cross-patient SQL), plus <strong>Clarity</strong> and <strong>Caboodle</strong> as SQL/warehouse extracts so analytics never freeze a nurse's medication screen. Deep single-dictionary suite; high cost and 12–24+ month implementations.</p>
+    </div>
+    <div class="card tight">
+      <h4>Oracle Health / Cerner — one relational schema</h4>
+      <p style="margin-bottom:0">A person-centric Oracle RDBMS where clinical concepts are foreign keys into a <strong>CODE_VALUE</strong> table partitioned by <strong>CODE_SET</strong>, with temporal versioning on clinical events. PowerChart, FirstNet, PathNet, Discern Expert CDS, Open Engine/OPENLink interface engines, CCL scripting. Historically more interface-friendly; migrating to OCI with a cloud-native successor.</p>
+    </div>
+    <div class="card tight">
+      <h4>MEDITECH Expanse — value tier</h4>
+      <p style="margin-bottom:0">Browser-native HTML5/REST replacement for legacy MUMPS-era stacks; transactional engine plus an MSSQL-based Data Repository for analytics. Typically shorter and cheaper implementation, smaller third-party ecosystem.</p>
+    </div>
+    <div class="card tight">
+      <h4>OpenELIS Global / Bahmni — the low-resource reference stack</h4>
+      <p style="margin-bottom:0">OpenELIS: Java/React/Spring Boot/PostgreSQL/Docker, Mozilla Public Licence, <strong>native FHIR R4</strong>, ASTM and HL7 v2.5 analyser connectivity, LOINC/SNOMED; 1,000+ labs, 26+ countries. Bahmni composes OpenMRS + Odoo + OpenELIS + PACS, 500+ hospitals in 50+ countries, designed for on-site hosting and tablet use with offline operation.</p>
+    </div>
+  </div>
+
+  <div class="warn"><strong>Cost reality:</strong> open source is not free. The real costs are servers and backups, configuration (test catalogues, workflows, reports), at least one long-term maintainer, and regression testing at every upgrade. For regulated use, the laboratory itself must perform and retain validation evidence.</div>
+
+  <h3>Engineering realities hidden in the feature lists</h3>
+  <ul class="clean">
+    <li><strong>Analysers do not speak HL7.</strong> They emit ASTM E1394 frames (CLSI LIS01-A2/LIS02-A2). A middleware/analyzer bridge must translate them — and that middleware usually also owns delta checks, range checks and Levey–Jennings QC.</li>
+    <li><strong>Results must be immutable and temporally versioned.</strong> Mature systems use event-ID/valid-until patterns or regulated audit trails. "Update the row in place" is not acceptable for a released result.</li>
+    <li><strong>Analytics must be separated from transactions.</strong> Both Epic and Oracle maintain analytical extracts so a population query cannot degrade bedside workflow. Your offline nodes need the same discipline locally.</li>
+  </ul>
+</section>
+
+<!-- FEATURE BENCHMARK -->
+<section id="features">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Feature benchmark</h2></div>
+  <p class="sec-sub">A consolidated capability map distilled from the systems above. This is a breadth reference — prioritisation comes later.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Domain</th><th>Capabilities the market treats as table stakes</th><th>Advanced / differentiator</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Patient & visits</strong></td><td>Unique patient index / MRN, registration, ADT (admit-discharge-transfer), encounter history, patient search with duplicate detection, demographics</td><td>Biometric/deduplication matching, patient portal, consent management, cross-facility record exchange</td></tr>
+        <tr><td><strong>Clinical workflow</strong></td><td>CPOE, progress notes, vitals, allergies, problem list, medications, orders, task/list worklists, clinical decision support alerts</td><td>Ambient charting, risk scores, order sets, event-driven CDS rules, smart forms, offline documentation</td></tr>
+        <tr><td><strong>Laboratory</strong></td><td>Test catalogue, orders, barcoded collection→accession→result, worklists, result entry/validation, critical-value notification, TAT dashboards, QC</td><td>Anatomic pathology, microbiology, blood bank, molecular diagnostics, Levey–Jennings QC, auto-verification, instrument middleware, LOINC mapping</td></tr>
+        <tr><td><strong>Pharmacy</strong></td><td>Formulary, prescribing, dispensing, stock/inventory, allergies and interactions checking</td><td>Unit-dose, IV compounding, controlled-drug register, supplier integration, FEFO batch tracking</td></tr>
+        <tr><td><strong>Radiology & imaging</strong></td><td>Ordering, scheduling, result reporting, DICOM viewer integration</td><td>DICOMweb (QIDO/WADO/STOW/UPS), RIS worklists, structured reporting, imaging bridge to FHIR</td></tr>
+        <tr><td><strong>Revenue / claims</strong></td><td>Charge capture, billing, cash vs insurance separation, tariff codes, claims export</td><td>NHIA/NHIS claims workflow, rejection management, contract pricing, real-time eligibility</td></tr>
+        <tr><td><strong>Administration</strong></td><td>Staff/equipment registers, scheduling, asset inventory, facility/ward configuration, reporting</td><td>Multi-site/federated deployment, configurable workflows without code, analytics workbench</td></tr>
+        <tr><td><strong>Security & audit</strong></td><td>Unique user ID, RBAC, audit log, session timeout, encryption at rest/in transit, backup/restore</td><td>Break-glass with post-review, MFA, immutable audit store, field-level encryption, zero-trust segmentation</td></tr>
+        <tr><td><strong>Interoperability</strong></td><td>HL7 v2, FHIR R4, LOINC/SNOMED/UCUM terminology, national reporting (DHIS2/DHIMS-2)</td><td>SMART on FHIR apps, IHE profiles, national middleware, FHIR subscriptions, bulk export</td></tr>
+        <tr><td><strong>Offline & sync</strong></td><td>Local data store, offline operation, sync on reconnect, conflict handling, "last synced" visibility</td><td>LAN peer replication, partial replication by role, durable outbox, multihop mesh, offline update distribution</td></tr>
+        <tr><td><strong>Devices</strong></td><td>Vitals import, time-series storage, device inventory</td><td>IEEE 11073 SDC, IHE PCD-01, FHIR PoCD observations, waveform streams, anomaly detection</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="good"><strong>Scope discipline:</strong> blood bank and molecular diagnostics commonly run on dedicated systems even in Epic — because they are separate regulated workflows. Treat them as integration targets, not v1 modules.</div>
+</section>
+
+<!-- GHANA -->
+<section id="ghana">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Ghana reality check</h2></div>
+  <p class="sec-sub">If this system is intended for Ghanaian facilities, these are architectural requirements — not background context.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">The moving national landscape</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li><strong>LHIMS → GHIMS:</strong> the Lightwave HIS was commissioned nationally and reported over 62% of facilities and 21 million people captured, but was suspended around 2024–25 in favour of the Ghana Health Information Management System. A national middleware layer and central health intelligence database have been announced.</li>
+        <li><strong>INLIS/NLIS:</strong> GHS/MoH has been procuring an Integrated National Laboratory Information System under Global Fund support; a leaked implementation document describes a compressed 7-month schedule that the document itself calls high-risk.</li>
+        <li><strong>Parallel LIMS:</strong> the Ghana Standards Authority is separately procuring an enterprise LIMS. Donor-driven tools bypass national architecture. Duplication is the dominant failure mode.</li>
+        <li><strong>DHIMS-2</strong> (DHIS2) is the designated national repository; reporting linkage is largely aggregate and one-way.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Facility-level requirements</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li><strong>HeFRA</strong> licenses labs under Act 829; the person in charge must be a registered medical laboratory scientist with 5 years' post-qualification experience. Inspection records and equipment/staff registers matter.</li>
+        <li><strong>NHIA/NHIS:</strong> claims need member numbers, tariff codes and prices, separated from cash billing and exportable to the provider claims portal.</li>
+        <li><strong>Proven local precedent:</strong> the BLIS pilot (2011, 4→12 labs) reported turnaround time cut ~50% and patient waiting time down ~30%; iqLIS is in 4 Ghanaian labs; SamLab is explicitly offline-first for HeFRA-licensed labs.</li>
+        <li><strong>Connectivity/power are design inputs.</strong> Offline-first with sync, low-bandwidth operation and local infrastructure are non-negotiable.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note"><strong>Strategic implication:</strong> published evidence concludes that interoperability in Ghana is a <em>strategic aspiration</em> rather than a procurement prerequisite — no standards certification, timelines or sanctions are specified. Therefore <strong>you must supply the interface contract yourself</strong>: name FHIR R4 + DHIS2 explicitly, include offline-sync design, data ownership/export clauses, and a validated audit trail in your own specification. Leadership, local partnership, training and connectivity predict outcomes more than feature lists.</div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Offline-first architecture: how the pieces fit</h2></div>
+  <p class="sec-sub">This is the highest-risk area of the concept. The following is a distilled reference architecture from current local-first research and production sync engines.</p>
+
+  <h3>First, a vocabulary distinction that matters clinically</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>Offline-first</th><th>Local-first</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Primary copy</strong></td><td>Device for work; the business server is the system of record</td><td>The user's device, as a matter of principle</td></tr>
+        <tr><td><strong>Server role</strong></td><td>Authoritative; resolves conflicts, owns audit</td><td>Optional sync/backup only</td></tr>
+        <tr><td><strong>Conflicts</strong></td><td>Rules applied centrally, per data type</td><td>Merged automatically, often with CRDTs</td></tr>
+        <tr><td><strong>Fits</strong></td><td>Field operations, audited clinical systems, orders, ledgers</td><td>Personal notes, creative tools</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="verdict"><strong>Recommendation:</strong> target <strong>offline-first</strong>, borrowing local-first engineering. A hospital is audited, has business invariants (unique MRN, non-negative stock, released-result immutability), and needs an authoritative record. Pure local-first gives the device ownership the hospital cannot legally or clinically delegate.</div>
+
+  <h3>The nine-point reference architecture</h3>
+  <div class="card">
+    <ol class="clean" style="margin-bottom:0">
+      <li><strong>Local embedded store is the only thing the UI talks to.</strong> SQLite (native on Flutter desktop/mobile) means reads are sub-millisecond and never await the network — "no spinners" in practice.</li>
+      <li><strong>Split the state model by data type.</strong> CRDT documents for notes, settings, collaborative text; plain tables with authoritative rules for orders, inventory, approvals and results.</li>
+      <li><strong>Write path: commit locally, queue durably.</strong> Every mutation writes locally and appends to an outbox that survives restarts and replays in order. The network is never on the interaction path.</li>
+      <li><strong>Tiered sync:</strong> LAN peers first (mDNS/DNS-SD discovery + direct TCP/WebSocket, incremental delta sync), then an optional relay/server when internet exists, then the cloud backend for durability and cross-site bridging.</li>
+      <li><strong>Partial replication by subscription.</strong> A workstation holds only its ward/service slice — simultaneously a performance optimisation and an authorisation boundary. This directly addresses the "every device a full copy" problem.</li>
+      <li><strong>Identity and idempotency from day one.</strong> Stable device IDs, ULID/UUIDv7 generated offline, operation IDs and dedupe tables — otherwise a reconnecting device duplicates a write.</li>
+      <li><strong>Make sync observable.</strong> Show "last synced / last heard", surface conflicts and log merges. Silent overwrites destroy clinical trust.</li>
+      <li><strong>Plan metadata debt.</strong> Tombstones grow; safe garbage collection needs causal stability, which reintroduces coordination. Define an epoch/checkpoint compaction and a "device offline for a month" resync policy.</li>
+      <li><strong>Encrypt transport and document.</strong> mTLS or pre-shared key on the LAN; never infer peer identity from an IP address.</li>
+    </ol>
+  </div>
+
+  <h3>Choosing a sync engine</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Approach</th><th>Examples</th><th>Strengths</th><th>Watch-outs</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Embedded SQLite + server-authoritative sync</strong></td><td>PowerSync, ElectricSQL, Zero (Replicache successor), LiveStore</td><td>Business logic and conflict decisions stay on your backend; durable upload queue; partial replication via buckets/shapes</td><td>No ACID across the sync boundary; bucket design is upfront work; backend work is yours</td></tr>
+        <tr><td><strong>CRDT document store + adapters</strong></td><td>Automerge Repo, Ditto, Yjs, Loro, CR-SQLite, PouchDB/CouchDB</td><td>Truly server-optional; converges regardless of message order; LAN/P2P friendly</td><td>Metadata growth; cannot enforce business invariants; no built-in access control; E2EE composition unresolved</td></tr>
+        <tr><td><strong>Host-authoritative star over LAN</strong></td><td>Couchbase Lite URLEndpointListener; one node as replication target</td><td>Simplest LAN topology; others push/pull to one host; no internet required</td><td>Host becomes a single point of failure; needs a failover plan</td></tr>
+        <tr><td><strong>Single-writer-per-key</strong></td><td>Custom design; ULIDs; "state is canonical, events are hints"</td><td>No write conflicts at all; simple reasoning</td><td>Requires discipline about who owns which record</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="warn"><strong>CRDT limits you must not design around:</strong> concurrent writes to the <em>same property</em> still need an application rule; a PN-Counter can merge two decrements into a negative inventory; wall-clock LWW breaks when a user changes device time; malicious peers can inject valid-looking changes; and E2EE + CRDT merge remains an open problem. Audit and ledger data need append-only, signed, temporally versioned records — not a mergeable set.</div>
+
+  <h3>LAN replication specifics</h3>
+  <ul class="clean">
+    <li><strong>Discovery:</strong> mDNS/DNS-SD advertising a service type, then direct TCP/WebSocket; Automerge's sync protocol is explicitly transport-agnostic and works over any duplex channel.</li>
+    <li><strong>Sync loop:</strong> per-peer sync state → generate message → send → receive → repeat until no message. CRDT convergence means devices can power off mid-sync safely.</li>
+    <li><strong>Robustness:</strong> use length-prefixed framing, deterministic connection initiation to avoid connection storms, multihop relay if coverage requires it, and timeouts for stalled-but-open links (commercial mesh stacks report 7–15 s blocks on a dead link even when another transport works).</li>
+    <li><strong>LAN security:</strong> mDNS broadcasts your presence to everyone on the network; WPA2/3 protects the link, not against other clients. Pair the transport with mutual TLS or a pre-shared key, and rotate credentials.</li>
+    <li><strong>Why LAN is the easy case:</strong> one router or none, broadcast works, mDNS needs no bootstrap server. Internet P2P is much harder — symmetric NAT and corporate firewalls need TURN relays, which reintroduces a server.</li>
+  </ul>
+
+  <h3>Other architectural notes from the brief</h3>
+  <div class="grid2">
+    <div class="card tight">
+      <h4>Keeping it fast</h4>
+      <p style="margin-bottom:0">Local-first reads are inherently fast. The performance risks are elsewhere: sync amplification from full-database replication, index bloat, unbounded CRDT metadata, and large analytical queries on a workstation. Keep analytics on extracts, use partial replication, and benchmark the worst case — three devices offline for days, then reconnecting — not the happy path.</p>
+    </div>
+    <div class="card tight">
+      <h4>Fault tolerance</h4>
+      <p style="margin-bottom:0">Offline-first is inherently tolerant of WAN failure, but introduce new failure modes: a node that is the replication host going down, conflicting writes after long disconnection, and schema upgrades when a device has been offline for weeks. Define a snapshot-resync path and a compatibility window for schema versions.</p>
+    </div>
+  </div>
+</section>
+
+<!-- UPDATES -->
+<section id="updates">
+  <div class="sec-head"><span class="sec-num">07</span><h2>In-app updates: what is actually possible in Flutter</h2></div>
+  <p class="sec-sub">Your desired behaviour — app notices an update, downloads it, installs itself, user never reinstalls — is achievable, but the route depends entirely on distribution channel.</p>
+
+  <div class="warn"><strong>The fundamental constraint:</strong> Flutter release builds compile Dart to AOT machine code, not a swappable script bundle. There is no official Flutter CodePush. Microsoft retired CodePush on 31 March 2025, and it never supported Flutter. Any "Flutter CodePush" claim refers to a third-party or interpreted-layer workaround.</div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Route</th><th>Mechanism</th><th>Offline / LAN friendly?</th><th>Verdict for this project</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Store in-app update</strong></td><td>Google Play In-App Updates API (flexible/immediate) via <code>in_app_update</code>; iOS can only open the App Store page</td><td>No — requires store connectivity</td><td>Not suitable as primary channel</td></tr>
+        <tr><td><strong>Windows MSIX + <code>.appinstaller</code></strong></td><td>XML manifest describes update source; checks on launch or background; can prompt or block activation. Supports HTTPS, SMB and <code>file://</code> sources</td><td><strong>Yes — LAN share works</strong></td><td><span class="badge b-core">Recommended</span> Cleanest no-code self-update; needs code-signing certificate</td></tr>
+        <tr><td><strong>macOS Sparkle</strong></td><td><code>auto_updater</code> / <code>desktop_updater</code>, signed appcast with EdDSA, delta updates, Developer ID + notarisation</td><td>Yes, internal server/share</td><td>Good if macOS is in scope</td></tr>
+        <tr><td><strong>Android self-hosted APK</strong></td><td>Version JSON → download APK → SHA-256 verify → system installer. <code>ota_update</code>, <code>self_hosted_updater</code></td><td>Yes via LAN/MDM/USB</td><td>Viable in enterprise distribution; silent install only for device-owner/system-signed</td></tr>
+        <tr><td><strong>Dart code patching</strong></td><td>Shorebird (hosted, all 5 platforms, auto-rollback) or <code>flutter_patcher</code> (MIT, self-hosted, Android mature / iOS experimental)</td><td>Partially — Shorebird requires internet; self-hosted can be local</td><td>Use for emergency bug fixes only. Shorebird has no self-host option; flutter_patcher violates Play policy</td></tr>
+        <tr><td><strong>Server-driven configuration</strong></td><td>Remote Config or your own JSON feature flags, copy, endpoints, rules</td><td>Yes, via local cache</td><td><span class="badge b-core">Do this too</span> Changes behaviour without a binary update</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note"><strong>Compliance boundary:</strong> Google Play prohibits apps modifying or updating themselves outside Play, and prohibits downloading executable code (dex/JAR/.so) from elsewhere; the exception is code running in an interpreter. Apple's Guideline 2.5.2 plus DPLA §3.3.1(B) allow interpreted code if it does not change the app's primary purpose, create a storefront, or bypass signing/sandbox. <strong>For an enterprise-installed hospital app this is not a blocker — but decide the distribution channel before writing the updater.</strong></div>
+
+  <h3>Update safety requirements</h3>
+  <ul class="check">
+    <li>Sign every update artifact; verify signature and hash on device before install.</li>
+    <li>Stage on a canary group (a few workstations) before facility-wide rollout; keep one-click rollback.</li>
+    <li>Publish to the LAN update share first, internet second — so an offline facility can still patch.</li>
+    <li>Coordinate app version with database schema version; define compatibility and migration rules before shipping v1.</li>
+    <li>Never let an update overwrite local un-synced data: block or defer installation while the outbox is non-empty.</li>
+  </ul>
+</section>
+
+<!-- SECURITY -->
+<section id="security">
+  <div class="sec-head"><span class="sec-num">08</span><h2>Security, privacy & backups</h2></div>
+  <p class="sec-sub">For a hospital system, these are design constraints. Retrofitting them after launch is expensive and, in regulated environments, may be impossible.</p>
+
+  <h3>HIPAA / GDPR baseline (use as a engineering benchmark even if not legally binding in Ghana)</h3>
+  <div class="grid2">
+    <div class="card tight">
+      <h4>Encryption</h4>
+      <p style="margin-bottom:0">At rest (AES-256, NIST SP 800-111) and in transit (TLS 1.2/1.3, SP 800-52) — "addressable" under HIPAA does <em>not</em> mean optional: you must implement it or document an equivalent alternative. Encryption with keys separated from the device creates breach-notification safe harbour. Use full-disk encryption on every node, application-level envelope encryption for patient identifiers, and encrypt backups and logs too.</p>
+    </div>
+    <div class="card tight">
+      <h4>Audit controls</h4>
+      <p style="margin-bottom:0">The standard says <strong>record and examine</strong> — a log nobody reviews fails its intent. Capture unique user ID, action/resource, UTC timestamp, source IP/device, outcome, patient ID, role at time of access, and auth method. Store append-only in a SIEM isolated from admin accounts; synchronise clocks via NTP. Treat logs as PHI; retain per policy (6 years is the common HIPAA practice).</p>
+    </div>
+    <div class="card tight">
+      <h4>Access control & RBAC</h4>
+      <p style="margin-bottom:0">Unique user IDs are mandatory; emergency (break-glass) access is mandatory; automatic logoff is addressable. Enforce minimum necessary, role + treatment-relationship checks, quarterly access review, account disable within 24 hours of departure, separate privileged accounts with MFA, and full post-hoc review of every break-glass event. Enforcement history shows unauthorized-access-plus-no-log-review is a recurring multi-million-dollar finding.</p>
+    </div>
+    <div class="card tight">
+      <h4>GDPR additions if EU/UK data is in scope</h4>
+      <p style="margin-bottom:0">Health data is special category: you need both an Article 6 basis and an Article 9 condition. Article 32 requires encryption, pseudonymisation, resilience and regular testing; no production health data in test environments. DPIA for large-scale processing, DPO where applicable, 72-hour regulator notification, Article 28 processor contracts. A HIPAA BAA does not replace an Article 28 DPA.</p>
+    </div>
+  </div>
+
+  <h3>Backups: the "every node is a database" problem</h3>
+  <div class="warn"><strong>Ransomware targets backups first.</strong> In one industry study, 95% of attacked healthcare organisations reported attackers attempting to disable backups; those whose backups were compromised paid ransom at 63% versus 27% where backups survived. Only 22% fully recovered within a week. A design where every workstation is a copy of the database means every workstation is also a ransomware target — and sync can propagate corruption.</div>
+
+  <div class="card">
+    <h4 style="margin-top:0">Backup design requirements</h4>
+    <ul class="check">
+      <li><strong>3-2-1-1-0:</strong> 3 copies, 2 media types, 1 offsite, 1 immutable/offline, 0 unverified restores.</li>
+      <li><strong>Immutability:</strong> object lock in compliance/locked mode — governance mode can be bypassed by privileged accounts.</li>
+      <li><strong>Separate identity plane:</strong> backup console and credentials independent of production admin; MFA required.</li>
+      <li><strong>Restore drills:</strong> monthly test restores, annual full disaster-recovery exercise, malware scan before restore.</li>
+      <li><strong>Clinical RTO/RPO:</strong> set targets against real scenarios — a two-week recovery is a failure in an emergency department.</li>
+      <li><strong>Key management:</strong> encrypt the database and keep recovery keys off the same machine, or encryption gives you nothing.</li>
+      <li><strong>Define sync quarantine:</strong> a node that returns after weeks offline or suspected compromise must be scanned and reconciled before it is allowed to replicate.</li>
+    </ul>
+  </div>
+
+  <h3>Ghana Data Protection Act, 2012 (Act 843) — the local legal floor</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Requirement</th><th>What it means for the system</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Health data = special personal data</strong> (s.96, s.37)</td><td>Processing generally prohibited unless necessary or consented. Clinical care by a health professional under a duty of confidentiality is <em>presumed necessary</em> (s.37(6)(e)) — but billing, analytics, insurers and vendors are outside that presumption.</td></tr>
+        <tr><td><strong>Confidentiality of disclosure</strong> (s.62)</td><td>Health data shall not be disclosed except where required by law. Build an authorisation/release log for every disclosure to insurers, employers, police, courts or researchers.</td></tr>
+        <tr><td><strong>DPC registration</strong> (ss.27, 46, 53, 56)</td><td>Mandatory before processing; certificate renewed every two years. Application must declare special personal data (s.47(1)(d)) and name destination countries for transfer (s.47(1)(g)).</td></tr>
+        <tr><td><strong>Patient rights</strong> (ss.32–35, 39)</td><td>Access requests within 40 days; objection notices within 21 days; correction and erasure routes. Automated decisions (s.41) need care if you add triage/scoring.</td></tr>
+        <tr><td><strong>Breach notification</strong> (s.31) + Cybersecurity Act 1038</td><td>Notify DPC and affected patient as soon as reasonably practicable; separately, a 24-hour cybersecurity incident reporting duty applies. Design the audit/alert pipeline to detect and report within these windows.</td></tr>
+        <tr><td><strong>Security & processors</strong> (ss.28–30)</td><td>Appropriate technical/organisational measures; written processor contracts; s.30(4) requires a foreign processor to comply with Ghanaian law — directly relevant to your hosted cloud backup.</td></tr>
+        <tr><td><strong>Cross-border transfer</strong></td><td>Current Act 843 has <em>no</em> standalone adequacy/SCC/localisation regime — claims that "s.47 requires adequacy and SCCs" are incorrect. However, two pending bills (Data Protection Bill 2025; private member's bill of 30 Nov 2026) would add localisation of health records and parliamentary approval for medical-data exports. Design storage so data residency is configurable.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src" style="margin-bottom:0">Registration fees under the 2025 regulations range from GH¢156 (small) to GH¢2,340 (large) and GH¢5,000 for specialised industries. A certified Data Protection Supervisor (s.58) is expected in practice for medium/large controllers. Verify current status with the DPC before relying on any pending bill.</p>
+</section>
+
+<!-- DEVICES -->
+<section id="devices">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Connecting monitors, telemetry and medical devices</h2></div>
+  <p class="sec-sub">The idea is sound and differentiated, but "connect the app to a heart-rate monitor" is four standards layered on top of each other — not one integration.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Standards</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Device-side / bedside</strong></td><td>ISO/IEEE 11073 PoCD: 10207 domain model, 20701 architecture/binding, 20702 web-services profile, 10101 nomenclature; SDC PKPs 10700–10703 (base, metrics, alerts, external control)</td><td>Plug-and-play discovery and metric/alert/control exchange. 20701 binds NTP time sync and DiffServ QoS.</td></tr>
+        <tr><td><strong>Enterprise messaging</strong></td><td>HL7 v2 via IHE PCD-01 (DEC); HL7 FHIR Point-of-Care Device IG (R4)</td><td>Device/gateway reports observations to EHR: MDS→Device, metrics→DeviceMetric + Observation, waveforms as SampledData.</td></tr>
+        <tr><td><strong>Imaging</strong></td><td>DICOM DIMSE + DICOMweb (QIDO-RS, WADO-RS, STOW-RS, UPS-RS)</td><td>FHIR supplies the information model; DICOM supplies the payload. Monitors are not DICOM modalities — this applies to ultrasound/PACS context.</td></tr>
+        <tr><td><strong>Safety & security</strong></td><td>IEC 80001-1 (operator risk), IEC 81001-5-1 (developer lifecycle), IHE ATNA (audit/node auth), OAuth2/OIDC + mTLS, FDA §524B (SBOM, patch process) for US "cyber devices"</td><td>Risk management before/during/after connection; secure endpoints and auditable identity.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Practical guidance</h3>
+  <ul class="clean">
+    <li><strong>Treat the gateway as a first-class component.</strong> IHE DEV SDPi defines explicit gateway actors (FHIR Gateway, V2 Gateway, DEC Gateway, Alert Communication Gateway, Discovery Proxy) and transactions DEV-23…DEV-30. Map any custom middleware onto those actors so conformance can be tested.</li>
+    <li><strong>Patient association is the silent failure.</strong> 11073 messages can be small but cannot carry patient identity. Patient identity is authoritative in the HIS. Build a "patient-safe" resource graph using IHE PCIM (Point-of-Care Identity Management) patterns — never trust a device-supplied patient ID alone.</li>
+    <li><strong>Normalise semantics at the earliest point.</strong> Map 11073 measurement status into FHIR `meta.security` / `dataAbsentReason` / `interpretation`, and 11073 nomenclature to LOINC/UCUM immediately. Delay makes the data unusable later.</li>
+    <li><strong>Store telemetry as time series, separately.</strong> A published platform (Penn Medicine's VitalCore) integrated ~3,000 devices across 13 facilities using TimescaleDB for time-series HL7 data and MongoDB for the rest, with REST + WebSocket APIs so real-time consumers bypass the database. Troubleshooting time fell from 4.5 minutes to 50 seconds. Use local buffering so an offline node does not lose waveform data.</li>
+    <li><strong>Plan for throughput, which the standards do not specify.</strong> Observation frequency, peak vs average load, persistent vs episodic connectivity and storage implications are planning questions the PoCD IG flags but does not answer. Benchmark your own worst case.</li>
+  </ul>
+
+  <div class="warn"><strong>Do not attempt in v1:</strong> remote control of devices (e.g. triggering a blood-pressure measurement) and clinical alarm distribution. These are safety-critical; alarm semantics are still immature (FHIR DeviceAlert targets R6 while the PoCD IG is R4-based), and the SDPi security chapter is still in progress. Patient monitors are also an active vulnerability class — there are FDA safety communications about vulnerable monitor models. Start read-only, rate-limit, segment the device VLAN, and log everything.</div>
+</section>
+
+<!-- PRIORITY -->
+<section id="priority">
+  <div class="sec-head"><span class="sec-num">10</span><h2>Critical vs core vs later</h2></div>
+  <p class="sec-sub">The feature set is large. This is the proposed cut line for the reconnaissance outcome — what must exist in the first credible release, what follows, and what to deliberately exclude.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Priority</th><th>Items</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge b-crit">Critical — v1 foundation</span></td><td>Unique patient index + MRN; ADT; local SQLite store; durable outbox; explicit authority/conflict rules; RBAC with unique user IDs + granular custom permissions; immutable audit log with review workflow; encryption at rest/in transit with separated keys; break-glass access; backup/restore with immutable copy; schema versioning; DPC registration data model; FHIR/DHIS2 interface contract</td><td>These cannot be retrofitted. Remove any one and the system is either unsafe, unauditable, or cannot survive offline operation.</td></tr>
+        <tr><td><span class="badge b-core">Core — first clinical release</span></td><td>CPOE + basic clinical notes; vitals + allergies + problem list; lab ordering → barcoded specimen → result entry/validation → critical-value alert; charge capture with NHIA/NHIS claim fields; worklists; TAT and basic dashboards; LAN peer sync with partial replication; visible sync status; MSIX self-update via LAN share; server-driven configuration</td><td>Enables a real ward to run its day without the internet. This is the minimum viable hospital workflow.</td></tr>
+        <tr><td><span class="badge b-diff">Differentiator — phase 2</span></td><td>CRDT-backed collaborative notes; read-only device telemetry gateway + time-series store; anomaly alerts; multi-site cloud sync; structured configurable workflows; patient portal / result access; offline result QR certificates; advanced analytics workbench</td><td>High value, but dependent on the foundation being sound. Sequenced after real facility feedback.</td></tr>
+        <tr><td><span class="badge b-later">Later / regulated</span></td><td>Anatomic pathology; microbiology; blood bank; molecular diagnostics; full analyser middleware with QC; DICOMweb imaging; SMART on FHIR apps; alarm distribution; device remote control</td><td>Separate regulated workflows or immature standards. Integrate specialist systems rather than absorbing them.</td></tr>
+        <tr><td><span class="badge b-no">Explicitly out of scope</span></td><td>Automatic CRDT merge of clinical facts; pure local-first data ownership; store-distributed self-updating builds; writing UI/marketing copy into compiled code that needs frequent change</td><td>Clinically unsafe, legally incoherent, policy-violating, or unnecessary — use configuration instead.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- RISK REGISTER -->
+<section id="risks">
+  <div class="sec-head"><span class="sec-num">11</span><h2>Risk register</h2></div>
+  <p class="sec-sub">Ranked by likely impact on patient safety, data integrity and project viability.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Silent conflicting writes</strong> to allergies, orders or results after a device reconnects</td><td><span class="sev s-hi"></span>Patient harm</td><td>Authoritative rule per data type; append-only event history; conflict surfaced to clinician; never blanket LWW</td></tr>
+        <tr><td>2</td><td><strong>Full-database replication to every workstation</strong> multiplies PHI exposure and sync traffic</td><td><span class="sev s-hi"></span>Breach + performance</td><td>Partial replication by ward/role; full-disk encryption; device inventory; remote revoke</td></tr>
+        <tr><td>3</td><td><strong>Backup compromise by ransomware</strong>, including via sync propagation</td><td><span class="sev s-hi"></span>Total data loss</td><td>3-2-1-1-0; immutable locked storage; separate credentials; restore drills; quarantine reconnects</td></tr>
+        <tr><td>4</td><td><strong>Audit log exists but is never reviewed</strong> or is editable by admins</td><td><span class="sev s-hi"></span>Regulatory + undetected abuse</td><td>Append-only SIEM, isolated identity, NTP sync, assigned review cadence and owner</td></tr>
+        <tr><td>5</td><td><strong>Update conflicts with un-sync'd local data</strong> or a bad update rolls out facility-wide</td><td><span class="sev s-hi"></span>Data loss + downtime</td><td>Block updates while outbox non-empty; signed artifacts; canary rollout; rollback; LAN-first publish</td></tr>
+        <tr><td>6</td><td><strong>Schema drift between offline nodes</strong> after weeks without connection</td><td><span class="sev s-md"></span>Corruption / downtime</td><td>Versioned schema, compatibility window, snapshot resync path, staged migrations</td></tr>
+        <tr><td>7</td><td><strong>Device data bound to the wrong patient</strong></td><td><span class="sev s-hi"></span>Patient harm</td><td>IHE PCIM patterns; HIS is identity authority; never trust device-supplied identity alone</td></tr>
+        <tr><td>8</td><td><strong>CRDT metadata / tombstone growth</strong> degrades performance over time</td><td><span class="sev s-md"></span>Progressive slowdown</td><td>Epoch compaction, replica eviction policy, monitor metadata size, define long-offline resync</td></tr>
+        <tr><td>9</td><td><strong>Compliance drift in Ghana</strong> as bills progress toward health-data localisation</td><td><span class="sev s-md"></span>Legal / market access</td><td>Configurable data residency; named countries in DPC registration; monitor DPC and Parliament</td></tr>
+        <tr><td>10</td><td><strong>Interoperability promised but unspecified</strong> — another isolated system</td><td><span class="sev s-md"></span>Strategic failure</td><td>Write FHIR R4 + DHIS2 contract into the specification with ownership and timelines</td></tr>
+        <tr><td>11</td><td><strong>Scope explosion</strong> — HIS + true LIS + blood bank + devices at once</td><td><span class="sev s-md"></span>Project abandonment</td><td>Phase gates; integrate specialist systems; use the priority table as a change-control tool</td></tr>
+        <tr><td>12</td><td><strong>Insufficient local capacity</strong> — no long-term maintainer, low computer self-efficacy</td><td><span class="sev s-md"></span>Abandonment</td><td>Local partnership, training budget, configurable workflows, documented operations runbook</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- DOS DONTS -->
+<section id="dosdonts">
+  <div class="sec-head"><span class="sec-num">12</span><h2>Do's and Don'ts</h2></div>
+  <div class="grid2">
+    <div class="dopanel do">
+      <h3>Do</h3>
+      <ul>
+        <li>Define the system of record and a conflict rule for every data type before writing sync code.</li>
+        <li>Keep the UI reading only from a local database; make the network invisible to workflow.</li>
+        <li>Replicate partially — by ward, role and service.</li>
+        <li>Use ULIDs/UUIDv7, device IDs and operation IDs for offline-safe identity and idempotency.</li>
+        <li>Show sync state and conflicts to users; make data freshness visible.</li>
+        <li>Design audit, break-glass and backup as first-class features.</li>
+        <li>Name FHIR R4, LOINC and DHIS2 in the specification from day one.</li>
+        <li>Publish updates to the LAN first; sign and verify every artifact.</li>
+        <li>Benchmark with three devices offline, a flaky link and a reconnect after days.</li>
+        <li>Start device integration read-only through a gateway.</li>
+      </ul>
+    </div>
+    <div class="dopanel dont">
+      <h3>Don't</h3>
+      <ul>
+        <li>Don't let CRDTs auto-merge clinical facts, inventories or ledgers.</li>
+        <li>Don't use wall-clock "last write wins" for clinical arbitration.</li>
+        <li>Don't copy the entire database to every workstation by default.</li>
+        <li>Don't treat "we have logging" as compliance — logs must be reviewed and tamper-evident.</li>
+        <li>Don't store encryption keys on the same machine as the data.</li>
+        <li>Don't rely on a cloud-only update service for an offline facility.</li>
+        <li>Don't implement device remote control or alarm distribution in v1.</li>
+        <li>Don't assume a device-supplied patient ID is correct.</li>
+        <li>Don't run analytics queries against the transactional local store.</li>
+        <li>Don't absorb blood bank, molecular diagnostics or anatomic pathology into v1.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- INNOVATION -->
+<section id="innovation">
+  <div class="sec-head"><span class="sec-num">13</span><h2>Innovation opportunities</h2></div>
+  <p class="sec-sub">Ideas that are useful, cheap relative to the core build, and leverage the offline-first constraint as an advantage.</p>
+  <div class="grid3">
+    <div class="card tight"><h4>Sync-triage queue</h4><p style="margin-bottom:0">Prioritise critical results, allergies and new orders over bulk history when a connection returns. A nurse should see the life-critical delta first.</p></div>
+    <div class="card tight"><h4>Offline result passport</h4><p style="margin-bottom:0">Cryptographically signed QR result certificates that a patient can carry between facilities without a network — builds on Ghana's existing specimen-barcoding direction.</p></div>
+    <div class="card tight"><h4>Sync health dashboard</h4><p style="margin-bottom:0">"Last synced / behind by N operations / conflicts pending" per node. Turns invisible replication into a manageable operational metric.</p></div>
+    <div class="card tight"><h4>Shift-handover pending list</h4><p style="margin-bottom:0">Surface un-sync'd local writes at handover so nothing is lost when a workstation is swapped or fails.</p></div>
+    <div class="card tight"><h4>Configuration as data</h4><p style="margin-bottom:0">Per-facility workflows, forms, print templates and rules delivered via server-driven config — customisation without a new binary.</p></div>
+    <div class="card tight"><h4>Time-boxed break-glass</h4><p style="margin-bottom:0">Emergency access grants auto-expire, require a reason, and queue a compliance notification even while offline.</p></div>
+    <div class="card tight"><h4>Local update ring</h4><p style="margin-bottom:0">One designated workstation acts as the signed update source for the ward LAN; internet-connected sites pull from cloud.</p></div>
+    <div class="card tight"><h4>Telemetry anomaly alerts</h4><p style="margin-bottom:0">Local buffered time-series with lightweight anomaly detection; published benchmarks suggest meaningful accuracy is achievable on message-level data.</p></div>
+    <div class="card tight"><h4>Auto compliance evidence</h4><p style="margin-bottom:0">Generate asset lists, data-flow maps and disclosure registers directly from system configuration to reduce audit burden.</p></div>
+  </div>
+</section>
+
+<!-- NEXT -->
+<section id="next">
+  <div class="sec-head"><span class="sec-num">14</span><h2>Decisions & next steps</h2></div>
+  <p class="sec-sub">Reconnaissance is complete. Before any design or build work, these questions need answers — they cannot be delegated to developers later.</p>
+
+  <div class="card">
+    <h4 style="margin-top:0">Seven decisions required</h4>
+    <ol class="clean" style="margin-bottom:0">
+      <li><strong>Product shape:</strong> HIS with an integrated lab, or HIS + dedicated LIS? (Determines the data model and workload.)</li>
+      <li><strong>Authority model:</strong> which fields are authoritative where, and what happens on conflict? (Determines whether CRDTs are safe anywhere.)</li>
+      <li><strong>Distribution channel:</strong> enterprise self-hosted install vs store? (Determines the update mechanism and legal constraints.)</li>
+      <li><strong>Replication topology:</strong> host-authoritative star on the LAN, peer mesh, or hybrid? (Determines failover and conflict design.)</li>
+      <li><strong>Device scope:</strong> read-only vitals now, or a full gateway programme? (Recommendation: read-only now.)</li>
+      <li><strong>Jurisdiction & residency:</strong> which countries' data, where can cloud backups live, and what do pending Ghana bills require?</li>
+      <li><strong>Operating model:</strong> who maintains it, trains staff, reviews audit logs and runs restore drills?</li>
+    </ol>
+  </div>
+
+  <div class="note"><strong>Suggested next reconnaissance steps:</strong> (1) site visits / workflow shadowing in at least two facilities to validate the assumed workflows; (2) confirm current LHIMS/GHIMS/INLIS status and DPC guidance directly with GHS and the Data Protection Commission; (3) run a small spike comparing one sync engine against your actual conflict scenarios; (4) produce a written interface contract for FHIR R4 + DHIS2 before any code. Then — and only then — write the product requirements document.</div>
+
+  <div class="verdict"><strong>Final assessment:</strong> the vision is well aligned with real gaps in the market — genuinely offline-capable, fast, secure, locally controlled hospital software. The risk is not ambition; it is undefined data authority. Resolve that first and the rest becomes engineering.</div>
+</section>
+
+<!-- SOURCES -->
+<section id="sources">
+  <div class="sec-head"><span class="sec-num">15</span><h2>Sources & further reading</h2></div>
+  <p class="sec-sub">A selection of the most load-bearing references. Full research was multi-source across vendor docs, standards bodies, regulators and peer-reviewed literature.</p>
+  <div class="card src">
+    <ol>
+      <li><span class="tag">Comparison</span><a href="https://idealogic.io/blog/epic-vs-cerner" target="_blank" rel="noopener">Epic vs Cerner (Oracle Health): 2026 CTO & Integration Guide</a> — architecture, market share, Chronicles vs Millennium.</li>
+      <li><span class="tag">Architecture</span><a href="https://www.pubmed.ncbi.nlm.nih.gov/41333107/" target="_blank" rel="noopener">Architectural patterns for health information systems: a systematic review</a> (Frontiers in Digital Health, 2025; 89 studies).</li>
+      <li><span class="tag">Open source</span><a href="https://openelis-global.org/" target="_blank" rel="noopener">OpenELIS Global</a> and <a href="https://bahmni.co/docs/" target="_blank" rel="noopener">Bahmni documentation</a> — FHIR-native LIS and composed HIS for low-resource settings.</li>
+      <li><span class="tag">Local-first</span><a href="https://www.inkandswitch.com/local-first/" target="_blank" rel="noopener">Ink & Switch, "Local-First Software: You Own Your Data, in spite of the Cloud"</a> — the seven ideals and CRDT foundation.</li>
+      <li><span class="tag">CRDT</span><a href="https://crdt.tech/" target="_blank" rel="noopener">crdt.tech</a> and Martin Kleppmann's <a href="https://martin.kleppmann.com/papers/pushpin-papoc20.pdf" target="_blank" rel="noopener">PushPin paper</a> — conflict resolution, replication and P2P operational reality.</li>
+      <li><span class="tag">Sync</span><a href="https://www.powersync.com/" target="_blank" rel="noopener">PowerSync</a>, <a href="https://electric-sql.com/" target="_blank" rel="noopener">ElectricSQL</a>, <a href="https://github.com/automerge/automerge-repo" target="_blank" rel="noopener">Automerge Repo</a> — production sync patterns.</li>
+      <li><span class="tag">Security</span><a href="https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html" target="_blank" rel="noopener">HIPAA Security Rule, 45 CFR Part 164 Subpart C</a>; <a href="https://www.hhs.gov/press-room/ocr-settles-four-ransomware-investigations.html" target="_blank" rel="noopener">HHS OCR ransomware settlements, April 2026</a>.</li>
+      <li><span class="tag">Privacy</span><a href="https://ghalii.org/akn/gh/act/2012/843/eng@2012-05-18" target="_blank" rel="noopener">Ghana Data Protection Act, 2012 (Act 843)</a> and <a href="https://dpc.gov.gh/about/compliance" target="_blank" rel="noopener">Ghana Data Protection Commission compliance guidance</a>.</li>
+      <li><span class="tag">Updates</span><a href="https://www.shorebird.dev/" target="_blank" rel="noopener">Shorebird</a>; <a href="https://pub.dev/packages/desktop_updater" target="_blank" rel="noopener">desktop_updater</a>; Microsoft MSIX <code>.appinstaller</code> documentation; Google Play Device and Network Abuse policy.</li>
+      <li><span class="tag">Devices</span><a href="https://sagroups.ieee.org/11073/pocd/" target="_blank" rel="noopener">IEEE 11073 Point-of-Care Devices WG</a>; <a href="https://www.hl7.org/fhir/uv/pocd/" target="_blank" rel="noopener">HL7 FHIR PoCD Implementation Guide</a>; <a href="https://github.com/IHE/DEV.SDPi" target="_blank" rel="noopener">IHE DEV SDPi</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9109605/" target="_blank" rel="noopener">VitalCore device integration platform</a>.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <p>Reconnaissance Dossier · Prepared 17 December 2026 · Information-gathering phase, not a product specification. Vendor metrics are self-reported and figures vary by source; Ghana regulatory status is changing. Compliance content is research, not legal advice — verify with qualified counsel and the Data Protection Commission before implementation.</p>
+</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function onScroll(){
+    var pos = window.scrollY + 140, current = sections[0];
+    sections.forEach(function(s){ if(s.offsetTop <= pos) current = s; });
+    links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + current.id); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+})();
+</script>
+</body>
+</html>

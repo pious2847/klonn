@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authorization Spike — Execution Kit</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;--line:#e0e6ec;--line2:#eef2f5;--accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;--violet:#5943a5;--violet-soft:#f0ecfa;--crimson:#a12a42;--crimson-soft:#fbeaf0;--green:#17714e;--green-soft:#e6f4ed;--gold:#936a12;--gold-soft:#fbf3df;--r:14px}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:1.65}
+  .wrap{max-width:1120px;margin:0 auto;padding:30px 34px 90px}
+  .cover{background:linear-gradient(135deg,#101d33,#17456e 55%,#0e7280);color:#fff;border-radius:20px;padding:44px 46px 38px}
+  .cover h1{font-size:34px;line-height:1.16;margin:12px 0 10px}
+  .cover p{opacity:.94;max-width:760px}
+  .tag{display:inline-block;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:100px;font-size:11.5px;margin:3px 5px 0 0;font-weight:600}
+  section{margin-top:48px}
+  h2{font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+  h3{font-size:16px;margin:26px 0 10px}
+  h4{font-size:13.5px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+  p{margin:0 0 12px}
+  .sub{color:var(--ink2);margin-bottom:20px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05)}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:14px 18px;margin:14px 0}
+  .d{background:var(--accent-soft);border-color:var(--accent)}.g{background:var(--green-soft);border-color:var(--green)}.w{background:var(--crimson-soft);border-color:var(--crimson)}.n{background:#fbf4e4;border-color:var(--gold)}.i{background:var(--violet-soft);border-color:var(--violet)}
+  pre{background:#0f1b2a;color:#d7e6f2;border-radius:10px;padding:15px 17px;overflow-x:auto;font-size:12px;line-height:1.55;font-family:"SFMono-Regular",Consolas,monospace}
+  pre .c{color:#7fa8c9}pre .k{color:#8fd6c1}pre .s{color:#e8c98a}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-family:"SFMono-Regular",Consolas,monospace;font-size:.9em}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  th{background:#f1f4f7;text-align:left;padding:10px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+  td{padding:10px 12px;border-top:1px solid var(--line2);vertical-align:top}
+  ul{margin:8px 0 12px;padding-left:20px}li{margin-bottom:6px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10.5px;font-weight:750;text-transform:uppercase}
+  .pass{background:var(--green-soft);color:var(--green)}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .stat .n{font-size:26px;font-weight:780;color:var(--accent)}
+  .stat .t{font-size:11.5px;color:var(--ink2)}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:20px;color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700">Next recommended action · executed</div>
+  <h1>Authorization Spike — Execution Kit</h1>
+  <p>A runnable, dependency-free spike that proves the highest-risk foundation decisions before any clinical feature code is written: two-engine authorization, facility-scoped rules, field sensitivity, break-glass, tenant isolation, and offline-stale policy behaviour.</p>
+  <div><span class="tag">18 test vectors · all passing</span><span class="tag">Python stdlib only</span><span class="tag">AuthZEN-shaped contract</span><span class="tag">Cedar + OpenFGA artifacts</span><span class="tag">17 Dec 2026</span></div>
+</header>
+
+<section>
+  <h2>1 · What this spike settles</h2>
+  <p class="sub">Four hypotheses from the foundation blueprint are now tested, not assumed.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Hypothesis 1 — two engines, one decision</h4>
+      <p>Record scope (who can see which patient) and decision context (purpose, MFA, device, break-glass) can be separated cleanly behind one AuthZEN-shaped interface. <strong>Result: confirmed.</strong> The graph supplies membership; the policy engine supplies conditions; the contract carries policyId and reason back to the UI and audit log.</p>
+    </div>
+    <div class="card">
+      <h4>Hypothesis 2 — facility dimension works</h4>
+      <p>The same role at a different facility produces a different decision, and a facility director manages metadata without inheriting patient access (TC07, TC08). <strong>Result: confirmed.</strong> Facility is a first-class attribute in both the graph and the policy.</p>
+    </div>
+    <div class="card">
+      <h4>Hypothesis 3 — break-glass is bounded</h4>
+      <p>Emergency access can cross a facility boundary, but must be resource-scoped, MFA-verified, unexpired, and must never cross a tenant boundary (TC06, TC11–TC13). <strong>Result: confirmed.</strong> Cedar's forbid-always-wins semantics express this without special-case code.</p>
+    </div>
+    <div class="card">
+      <h4>Hypothesis 4 — offline-stale policy is survivable</h4>
+      <p>A node disconnected for 30 days can still serve emergency access but denies routine treatment (TC14, TC15). <strong>Result: confirmed with a caveat.</strong> The fallback must be an explicit policy state, not an accident of a missing server.</p>
+    </div>
+  </div>
+  <div class="g callout"><strong>Findings that changed the design:</strong> (a) a "deny" must carry the specific forbid reason — two vectors initially reported an unhelpful generic denial, which would have produced terrible audit records; (b) billing is facility-scoped (a biller at facility A does not see facility B's records by default) — this is now an explicit rule, not an assumption; (c) break-glass needs an explicit <code>unless</code> on the facility-mismatch forbid, otherwise forbid-always-wins would block the very case it exists to enable.</div>
+</section>
+
+<section>
+  <h2>2 · Artifacts produced</h2>
+  <p class="sub">All files are in the <code>spike/</code> folder alongside this kit.</p>
+  <div class="tw"><table>
+    <thead><tr><th>File</th><th>Role</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><code>authz-model.fga</code></td><td>OpenFGA schema 1.1 relationship graph — organization → facility → patient → encounter → diagnosis/treatment, plus care team and sensitive-field relations</td><td><span class="pill pass">written</span></td></tr>
+      <tr><td><code>policies.cedar</code></td><td>Cedar policy set — permits, forbids, break-glass override, stale-policy boundary, tenant isolation, field/MFA gates</td><td><span class="pill pass">written</span></td></tr>
+      <tr><td><code>decision-contract.json</code></td><td>AuthZEN-shaped request/response examples including evaluation, batch, resource search and 30-day reconnect</td><td><span class="pill pass">written</span></td></tr>
+      <tr><td><code>test-cases.json</code></td><td>18 vectors: users, patients, contexts, expected decisions + policy IDs + search result sets</td><td><span class="pill pass">18 vectors</span></td></tr>
+      <tr><td><code>pdp_spike.py</code></td><td>Dependency-free reference PDP implementing Cedar semantics + row-level search; runs all vectors and prints PASS/FAIL</td><td><span class="pill pass">18/18 pass</span></td></tr>
+      <tr><td><code>SPIKE_EXECUTION_KIT.html</code></td><td>This document — findings, run instructions, versioning scheme, facility intake</td><td><span class="pill pass">current</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="d callout"><strong>How to run:</strong> open a terminal in <code>spike/</code> and run <code>python pdp_spike.py</code>. It prints every case with expected vs actual and exits non-zero on any failure — so it can be a CI gate from day one. No packages to install.</div>
+</section>
+
+<section>
+  <h2>3 · The decision contract (what application code sees)</h2>
+  <p class="sub">Everything below the AuthZEN interface can be replaced. Application code never calls Cedar or OpenFGA directly.</p>
+  <h3>Single evaluation — allowed</h3>
+<pre><span class="c">POST /access/v1/evaluation</span>
+{
+  "subject": {"type":"user","id":"u-9f2a"},
+  "action": {"name":"viewRecord"},
+  "resource": {"type":"patient","id":"p-102"},
+  "context": {"purposeOfUse":"treatment","trustedDevice":true,
+              "policyVersion":7,"time":1765948800,
+              "careTeam":["u-9f2a"],"authentication":{"mfaVerified":true}}
+}
+<span class="c">→ 200 OK</span>
+{"decision": true,
+ "context": {"reason":"permitted by treatment role on care team",
+             "policyId":"perm-treatment-record","decisionId":"d-8811"}}</pre>
+  <h3>Denial is still 200 — with a reason an auditor can read</h3>
+<pre>{"decision": false,
+ "context": {"reason":"explicit forbid: billing + behavioral_health",
+             "policyId":"forbid-billing-behavioral",
+             "obligations":["logDecision","alertPrivacyTeam"]}}</pre>
+  <div class="w callout"><strong>Never trust client-supplied facts:</strong> facility, care team, role and org are NOT accepted from request JSON. They come from signed entity data and graph tuples. If you must pass context, authenticate it as a short-lived token claim. The example above shows <code>careTeam</code> only to illustrate the reference harness; in production the PDP reads it from the graph.</div>
+  <h3>Row-level search — the "which patients can this nurse see?" question</h3>
+<pre><span class="c">POST /access/v1/search/resource</span>
+{"subject":{"type":"user","id":"u-nurse-a"},
+ "action":{"name":"viewRecord"},
+ "resource":{"type":"patient"},
+ "context":{"purposeOfUse":"treatment","trustedDevice":true,"policyVersion":7}}
+<span class="c">→</span>
+{"results":[{"type":"patient","id":"p-102"},
+            {"type":"patient","id":"p-118"}],
+ "page":{"next_token":"","count":2}}</pre>
+  <p>Search is how the UI builds a list. It must return the same set that individual evaluations would permit — no more. On an unconditional deny the engine must return <strong>zero rows and skip the query entirely</strong>, never fall back to a full table select.</p>
+</section>
+
+<section>
+  <h2>4 · Versioning scheme (design now, implement once)</h2>
+  <p class="sub">Four independent version axes. A node reconnecting after weeks offline compares all four before it is allowed to sync.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Axis</th><th>Format</th><th>Role</th><th>Mismatch behaviour</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Schema version</strong></td><td><code>schema.v</code> integer, monotonic</td><td>Shape of local SQLite resources and event log</td><td>Run staged migrations; if below minimum supported, force snapshot resync</td></tr>
+      <tr><td><strong>Policy version</strong></td><td><code>policy.v</code> integer + signed snapshot hash + effective date</td><td>Which rules the offline node enforces</td><td>Use last signed snapshot; mark stale after N days; emergency-only fallback beyond that</td></tr>
+      <tr><td><strong>Entitlement version</strong></td><td><code>ent.v</code> + lease expiry + grace</td><td>Licence and seat state</td><td>Grace → restricted (read-only) → suspended; never block emergency documentation</td></tr>
+      <tr><td><strong>Sync protocol version</strong></td><td><code>sync.v</code> integer + capability flags</td><td>Outbox format, CRDT delta messages, dedupe</td><td>Negotiate common subset; downgrade or quarantine node if incompatible</td></tr>
+    </tbody>
+  </table></div>
+  <div class="n callout"><strong>Stale-policy rule to adopt:</strong> continue enforcing the last signed policy snapshot for <strong>7 days</strong> offline (log it); days 8–30 permit emergency and read-only chart access only; beyond 30 days, permit only break-glass with MFA and queue every decision for mandatory review on reconnect. These numbers are a starting proposal — validate them with each facility's risk owner.</div>
+</section>
+
+<section>
+  <h2>5 · Facility rule intake (what we must ask facilities)</h2>
+  <p class="sub">The blueprint's sequencing step 1. Collect this from two or three real facilities before finalising the policy model. Give the form to an administrator, not a technician.</p>
+  <div class="card">
+    <h4>A. Role & workflow matrix</h4>
+    <ul>
+      <li>List every job function (reception, nurse, physician, pharmacist, lab scientist, radiologist, coder, billing, records, facility admin, IT). For each: which patient data may they <em>see</em>, <em>create</em>, <em>edit</em>, <em>export</em>?</li>
+      <li>Which fields are restricted for each role — allergies, HIV/status, behavioural health, mental health notes, sexual health, genetics, financial identifiers, full address?</li>
+      <li>Does the same person hold different roles at different wards or sites?</li>
+      <li>Who may administer medication, who may only observe it, who may sign it off?</li>
+    </ul>
+    <h4>B. Context & timing</h4>
+    <ul>
+      <li>Are there shift-only permissions, on-call rules, or "current treatment relationship" requirements?</li>
+      <li>When is break-glass acceptable, who approves it, how long may it last, and who reviews it?</li>
+      <li>Are there legal holds, minors, or consent restrictions that change visibility?</li>
+    </ul>
+    <h4>C. Offline & escalation</h4>
+    <ul>
+      <li>Which roles must keep working during a full network outage, and with which minimum data set?</li>
+      <li>How long may a workstation be offline before it must be re-verified?</li>
+      <li>Who receives the alert when a break-glass or stale-policy event occurs?</li>
+    </ul>
+    <h4>D. Tenancy & licensing</h4>
+    <ul>
+      <li>Is this one facility, a group, or several independent licensees under one roof?</li>
+      <li>Named users or shared workstations? Device cap? Which features are licensed?</li>
+      <li>Which country/countries may patient data reside in and be transferred to?</li>
+    </ul>
+  </div>
+  <div class="i callout"><strong>Deliverable of intake:</strong> a filled <code>facility-rules.json</code> per facility, expressed as role templates + grants + denials + context conditions — the exact shapes the graph and Cedar policy expect. Then run the spike again with that facility's rules swapped in to see which cases change.</div>
+</section>
+
+<section>
+  <h2>6 · What the spike does NOT prove</h2>
+  <div class="grid2">
+    <div class="card"><h4>Real-engine behaviour</h4><p>The harness implements the semantics; it is not Cedar or OpenFGA. Next: run the same vectors against actual engines (Cedar Java/Rust SDK or Amazon Verified Permissions; OpenFGA server) and compare decisions byte-for-byte.</p></div>
+    <div class="card"><h4>Performance at scale</h4><p>Sub-millisecond permission evaluation and graph checks are vendor claims from different benchmarks. Reproduce against our policy shape and a realistic patient count before trusting them.</p></div>
+    <div class="card"><h4>Conflict arbitration</h4><p>That is the separate, patient-safety-critical design item (step 6 of the sequencing plan). The authorization spike says nothing about who wins when two clinicians write offline.</p></div>
+    <div class="card"><h4>Licensing implementation</h4><p>Token format and activation flow are designed but not built. That is step 5, to be exercised after the authorization contract is stable.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>7 · Decision gate</h2>
+  <div class="d callout"><strong>Recommendation:</strong> accept the two-engine authorization model and the AuthZEN-shaped contract as the foundation; proceed to (1) facility rule intake, (2) real-engine spike, and (3) the conflict-rule registry. Do not begin clinical feature development until the conflict-rule registry exists — it is the single most patient-safety-critical decision remaining.</div>
+</section>
+
+</div>
+</body>
+</html>

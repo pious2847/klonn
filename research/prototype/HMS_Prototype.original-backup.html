@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMS — Calm Clinical Premium Prototype</title>
+<style>
+  :root{
+    --bg:#eef1f4;--chrome:#0d1c26;--chrome2:#12242f;--rail:#132833;
+    --surface:#ffffff;--ink:#16242e;--ink2:#526571;--ink3:#7d8f9b;
+    --line:#dde4e9;--line2:#eaf0f3;
+    --teal:#0e7c86;--teal-d:#0a626b;--teal-soft:#e5f3f2;
+    --slate:#2b4a5b;--gold:#a8761c;--gold-soft:#fbf2dd;
+    --red:#b02a43;--red-soft:#fbe9ee;--green:#137a53;--green-soft:#e5f3ec;
+    --blue:#2a5f9e;--blue-soft:#e8f0f9;--violet:#5b45a6;--violet-soft:#efeaf9;
+    --shadow:0 1px 2px rgba(16,32,42,.05),0 10px 34px rgba(16,32,42,.07);
+    --r:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,sans-serif;font-size:13.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer}
+
+  /* Window frame */
+  .window{max-width:1500px;margin:22px auto;background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:0 24px 70px rgba(13,28,38,.18);border:1px solid #cdd7dd;height:min(920px,calc(100vh - 44px));display:flex;flex-direction:column}
+  .titlebar{height:38px;background:var(--chrome);color:#cfe0e6;display:flex;align-items:center;padding:0 14px;gap:12px;flex-shrink:0}
+  .titlebar .dot{width:11px;height:11px;border-radius:50%;background:#2c4653}
+  .titlebar .dot.a{background:#e06a5a}.titlebar .dot.b{background:#e2b64e}.titlebar .dot.c{background:#5fae86}
+  .titlebar .t{font-size:11.5px;letter-spacing:.02em;margin-left:6px}
+  .titlebar .sp{flex:1}
+  .titlebar .wc{display:flex;gap:16px;font-size:13px;color:#7d98a5}
+
+  .shell{display:flex;flex:1;min-height:0}
+
+  /* Side rail */
+  .rail{width:228px;background:linear-gradient(180deg,#122a35,#0f232c);color:#c3d5dc;flex-shrink:0;display:flex;flex-direction:column;padding:16px 0 0}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 18px 18px}
+  .brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal),#37a9ad);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;box-shadow:0 4px 12px rgba(14,124,134,.4)}
+  .brand .name{font-weight:700;color:#fff;font-size:14px;letter-spacing:.01em}
+  .brand .sub{font-size:9.5px;color:#6f8b98;letter-spacing:.12em;text-transform:uppercase}
+  .navgroup{padding:10px 12px 2px}
+  .navgroup .lbl{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#5f7d8a;padding:4px 8px 7px;font-weight:700}
+  .navitem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:#a9c0ca;padding:9px 10px;border-radius:8px;text-align:left;font-size:12.5px;margin-bottom:2px;transition:.15s}
+  .navitem:hover{background:rgba(255,255,255,.055);color:#fff}
+  .navitem.active{background:linear-gradient(90deg,rgba(14,124,134,.32),rgba(14,124,134,.08));color:#fff;box-shadow:inset 3px 0 0 var(--teal)}
+  .navitem .ic{width:17px;height:17px;flex-shrink:0;opacity:.9}
+  .navitem .badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;padding:1px 6px;border-radius:100px;font-weight:700}
+  .navitem .badge.soft{background:rgba(255,255,255,.14)}
+  .rail .spacer{flex:1}
+  .usercard{margin:8px 12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 11px}
+  .usercard .who{display:flex;align-items:center;gap:9px}
+  .usercard .av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3d7d86,#2c5e6b);display:grid;place-items:center;color:#fff;font-weight:700;font-size:11px}
+  .usercard .nm{font-size:12px;color:#fff;font-weight:600}
+  .usercard .rl{font-size:10px;color:#8fa9b5}
+  .usercard select{width:100%;margin-top:9px;background:#1c3844;color:#cfe0e6;border:1px solid #2c4a57;border-radius:6px;padding:5px 7px;font-size:10.5px}
+
+  /* Main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;gap:14px;background:#fff;flex-shrink:0}
+  .topbar .crumb{font-size:12px;color:var(--ink3)}
+  .topbar .crumb b{color:var(--ink);font-weight:650}
+  .topbar .sp{flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:5px 10px;border-radius:100px;font-weight:600;border:1px solid}
+  .chip.ok{background:var(--green-soft);color:var(--green);border-color:#c7e6d7}
+  .chip.warn{background:var(--gold-soft);color:var(--gold);border-color:#ecd8a6}
+  .chip.off{background:var(--red-soft);color:var(--red);border-color:#f1c8d3}
+  .chip .p{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .topbar .iconbtn{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--ink2);display:grid;place-items:center;font-size:14px}
+  .topbar .iconbtn:hover{background:var(--line2)}
+  .content{flex:1;overflow-y:auto;background:var(--bg);padding:22px 26px 40px}
+
+  /* Expiry banner */
+  .banner{background:var(--gold-soft);border:1px solid #ecd8a6;color:#6d5212;border-radius:10px;padding:10px 15px;display:flex;align-items:center;gap:12px;margin-bottom:18px;font-size:12.5px}
+  .banner .x{margin-left:auto;background:transparent;border:1px solid #d8bd7c;border-radius:6px;padding:3px 9px;color:#6d5212;font-size:11px}
+  .banner.glass{background:var(--red-soft);border-color:#f1c8d3;color:#8a2037}
+
+  .pagehead{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+  .pagehead h1{font-size:21px;margin:0;letter-spacing:-.02em;font-weight:720}
+  .pagehead p{margin:3px 0 0;color:var(--ink2);font-size:12.5px}
+  .pagehead .sp{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:8px;font-size:11.5px;font-weight:600}
+  .btn:hover{background:var(--line2)}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  .btn.primary:hover{background:var(--teal-d)}
+  .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.ghost{background:transparent}
+
+  .grid{display:grid;gap:16px}
+  .g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 19px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 2px;font-size:13.5px;font-weight:700}
+  .card .cap{font-size:10.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .stat .n{font-size:27px;font-weight:760;letter-spacing:-.03em;margin:8px 0 2px}
+  .stat .d{font-size:11px;color:var(--ink2)}
+  .stat .delta{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:100px;display:inline-block;margin-top:6px}
+  .up{background:var(--green-soft);color:var(--green)}
+
+  .sec-title{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:750;margin:22px 0 10px}
+
+  table.dt{width:100%;border-collapse:collapse;font-size:12px}
+  table.dt th{text-align:left;color:var(--ink3);font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line)}
+  table.dt td{padding:10px;border-bottom:1px solid var(--line2)}
+  table.dt tr:last-child td{border-bottom:0}
+  table.dt tbody tr:hover{background:#f8fafb}
+  .status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;display:inline-block}
+  .s-crit{background:var(--red-soft);color:var(--red)}
+  .s-ok{background:var(--green-soft);color:var(--green)}
+  .s-warn{background:var(--gold-soft);color:var(--gold)}
+  .s-info{background:var(--blue-soft);color:var(--blue)}
+  .avatar{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;background:var(--slate);margin-right:7px;vertical-align:middle}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .tab{border:0;background:transparent;padding:9px 14px;font-size:12px;color:var(--ink2);border-bottom:2px solid transparent;font-weight:600}
+  .tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+
+  .patienthead{background:linear-gradient(135deg,#f3f8f8,#eef5f6);border:1px solid #d8e8e8;border-radius:12px;padding:16px 18px;display:flex;gap:18px;align-items:center;margin-bottom:16px}
+  .patienthead .avatar{width:46px;height:46px;font-size:15px;background:linear-gradient(135deg,var(--teal),var(--slate))}
+  .patienthead h2{margin:0;font-size:17px}
+  .patienthead .meta{font-size:11.5px;color:var(--ink2);margin-top:2px}
+  .patienthead .sp{flex:1}
+  .allergy{background:var(--red-soft);border:1px solid #f1c8d3;color:var(--red);border-radius:8px;padding:7px 11px;font-size:11.5px;font-weight:650}
+
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .barrow{display:flex;align-items:center;gap:10px;font-size:11.5px}
+  .barrow .lb{width:120px;color:var(--ink2)}
+  .barrow .track{flex:1;height:8px;background:var(--line2);border-radius:100px;overflow:hidden}
+  .barrow .fill{height:100%;background:linear-gradient(90deg,var(--teal),#4bb2b0);border-radius:100px}
+  .barrow .vl{width:64px;text-align:right;font-weight:700}
+
+  .node{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px}
+  .node .led{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
+  .node.off .led{background:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+  .node .nm{font-weight:650;font-size:12px}
+  .node .sub{font-size:10.5px;color:var(--ink3)}
+  .node .sp{flex:1}
+
+  .rule{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:12px}
+  .rule:last-child{border-bottom:0}
+  .toggle{width:34px;height:19px;border-radius:100px;background:#c9d3d9;position:relative;flex-shrink:0;border:0;padding:0}
+  .toggle.on{background:var(--teal)}
+  .toggle:after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.18s}
+  .toggle.on:after{left:17px}
+
+  .modalback{position:fixed;inset:0;background:rgba(11,26,34,.5);display:none;place-items:center;z-index:50}
+  .modalback.show{display:grid}
+  .modal{background:#fff;border-radius:14px;width:min(480px,92vw);padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+  .modal h2{margin:0 0 6px;font-size:18px}
+  .modal p{color:var(--ink2);font-size:12.5px}
+  .modal label{display:block;font-size:11px;font-weight:700;color:var(--ink2);margin:14px 0 5px}
+  .modal input,.modal textarea,.modal select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:12.5px;font-family:inherit}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+  .toast{position:fixed;right:26px;bottom:26px;background:var(--chrome2);color:#fff;padding:12px 16px;border-radius:10px;font-size:12px;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:translateY(20px);opacity:0;transition:.25s;z-index:60;pointer-events:none}
+  .toast.show{transform:none;opacity:1}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <span class="dot a"></span><span class="dot b"></span><span class="dot c"></span>
+    <span class="t">Meridian HMS — St. Aidan's District Hospital — Clinical Workstation 04</span>
+    <span class="sp"></span><span class="wc">— &nbsp; □ &nbsp; ×</span>
+  </div>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><div class="mark">M</div><div><div class="name">Meridian</div><div class="sub">Hospital System</div></div></div>
+      <div class="navgroup"><div class="lbl">Clinical</div>
+        <button class="navitem active" data-page="dashboard"><span class="ic">▦</span>Command Center</button>
+        <button class="navitem" data-page="chart"><span class="ic">▤</span>Patient Chart</button>
+        <button class="navitem" data-page="adt"><span class="ic">▥</span>ADT / Bed Board</button>
+        <button class="navitem" data-page="orders"><span class="ic">✎</span>Orders (CPOE)</button>
+        <button class="navitem" data-page="meds"><span class="ic">◈</span>Medication Admin</button>
+        <button class="navitem" data-page="results"><span class="ic">◇</span>Lab Results <span class="badge">3</span></button>
+        <button class="navitem" data-page="billing"><span class="ic">▧</span>Billing / Claims</button>
+      </div>
+      <div class="navgroup"><div class="lbl">Foundation</div>
+        <button class="navitem" data-page="conflicts"><span class="ic">⚖</span>Conflict Review <span class="badge soft">2</span></button>
+        <button class="navitem" data-page="sync"><span class="ic">⇄</span>Sync &amp; Nodes</button>
+        <button class="navitem" data-page="authz"><span class="ic">⛨</span>Access &amp; Roles</button>
+        <button class="navitem" data-page="continuity"><span class="ic">◷</span>Entitlement</button>
+        <button class="navitem" data-page="audit"><span class="ic">≣</span>Audit Log</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="usercard">
+        <div class="who"><div class="av" id="av">AK</div><div><div class="nm" id="un">Dr. A. Kofi</div><div class="rl" id="ur">Physician · Medical Ward</div></div></div>
+        <select id="roleSel" title="Switch role to preview facility-configurable permissions">
+          <option value="physician">Physician · Medical Ward</option>
+          <option value="nurse">Nurse · Medical Ward</option>
+          <option value="biller">Biller · Accounts</option>
+          <option value="director">Facility Director</option>
+          <option value="lab">Lab Scientist</option>
+        </select>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="crumb">Meridian <span style="color:#b8c4cb">/</span> <b id="crumb">Command Center</b></div>
+        <div class="sp"></div>
+        <span class="chip ok" id="syncChip"><span class="p"></span>LAN sync · 12s ago</span>
+        <span class="chip ok" id="licChip"><span class="p"></span>Licensed · 214 days</span>
+        <button class="iconbtn" id="glassBtn" title="Emergency break-glass access">!</button>
+        <button class="iconbtn" title="Search patients">⌕</button>
+      </div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modalback" id="glassModal">
+  <div class="modal">
+    <h2 style="color:var(--red)">Emergency break-glass access</h2>
+    <p>This grants time-limited access outside your normal role and is fully logged for mandatory review. It never crosses a tenant boundary.</p>
+    <label>Patient record</label><input value="P-102 · Kwame Mensah">
+    <label>Reason (required)</label><textarea rows="2" placeholder="e.g. cardiac arrest, covering colleague absent">Cardiac arrest — covering nurse absent</textarea>
+    <label>Duration</label><select><option>2 hours</option><option selected>4 hours (default)</option></select>
+    <p style="background:var(--red-soft);color:var(--red);padding:8px 10px;border-radius:8px;font-size:11.5px;margin-top:14px">Privacy team will be alerted. A post-review is mandatory.</p>
+    <div class="row"><button class="btn" onclick="closeGlass()">Cancel</button><button class="btn danger" onclick="grantGlass()">Grant emergency access</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const roleData={
+  physician:{name:"Dr. A. Kofi",av:"AK",role:"Physician · Medical Ward",nav:["dashboard","chart","adt","orders","meds","results","billing","conflicts","sync","authz","continuity","audit"],sensitive:true},
+  nurse:{name:"Sr. M. Adjei",av:"MA",role:"Nurse · Medical Ward",nav:["dashboard","chart","adt","meds","results","conflicts","sync","continuity","audit"],sensitive:true},
+  biller:{name:"K. Owusu",av:"KO",role:"Biller · Accounts",nav:["dashboard","chart","billing","results","conflicts","sync","continuity","audit"],sensitive:false},
+  director:{name:"Mrs. E. Danso",av:"ED",role:"Facility Director",nav:["dashboard","adt","authz","sync","continuity","audit"],sensitive:false},
+  lab:{name:"S. Boateng",av:"SB",role:"Lab Scientist",nav:["dashboard","chart","results","conflicts","sync","audit"],sensitive:true}
+};
+let currentRole="physician", currentPage="dashboard", expired=false, currentTab="overview";
+const titles={dashboard:"Command Center",chart:"Patient Chart",adt:"ADT / Bed Board",orders:"Orders (CPOE)",meds:"Medication Administration",results:"Lab Results",billing:"Billing / Claims",conflicts:"Conflict Review",sync:"Sync & Nodes",authz:"Access & Roles",continuity:"Entitlement",audit:"Audit Log"};
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('show'),2600)}
+function fmt(n){return n.toLocaleString()}
+
+function banner(){
+  if(expired) return `<div class="banner">◷ <b>License expired — clinical care continues normally.</b> Commercial features are degraded. Access is logged as <code>expired_but_in_use</code>. <button class="x" onclick="toggleExpiry()">Simulate renewal</button></div>`;
+  return '';
+}
+
+function dashboard(){
+  const r=roleData[currentRole];
+  return banner()+`
+  <div class="pagehead"><div><h1>Good afternoon, ${r.name.split(' ').slice(-1)[0]}</h1><p>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})} · Medical Ward · 34 patients admitted</p></div><div class="sp"></div>
+  <button class="btn" onclick="toast('Dry-run preview opened')">Preview rule changes</button><button class="btn primary" onclick="go('chart')">Open patient chart</button></div>
+  <div class="grid g4">
+    <div class="card stat"><div class="cap">Patients today</div><div class="n">34</div><div class="d">12 admitted · 8 discharged</div><span class="delta up">+4 vs yesterday</span></div>
+    <div class="card stat"><div class="cap">Pending orders</div><div class="n">7</div><div class="d">2 due within the hour</div><span class="delta up">on time</span></div>
+    <div class="card stat"><div class="cap">Critical results</div><div class="n" style="color:var(--red)">3</div><div class="d">Unacknowledged</div></div>
+    <div class="card stat"><div class="cap">Sync status</div><div class="n" style="color:var(--green);font-size:20px;padding-top:8px">Healthy</div><div class="d">3 nodes · LAN · 12s ago</div></div>
+  </div>
+  <div class="sec-title">Requires your attention</div>
+  <div class="grid g2">
+    <div class="card"><h3>Critical results</h3><p class="cap" style="margin-bottom:10px">Newest first</p>
+      <table class="dt"><tbody>
+      <tr><td><b>K. Mensah</b><br><span style="color:var(--ink3);font-size:10.5px">P-102 · 08:42</span></td><td>K⁺ 6.2 mmol/L</td><td><span class="status s-crit">CRITICAL</span></td></tr>
+      <tr><td><b>A. Serwaa</b><br><span style="color:var(--ink3);font-size:10.5px">P-118 · 08:15</span></td><td>Hb 6.9 g/dL</td><td><span class="status s-crit">CRITICAL</span></td></tr>
+      <tr><td><b>Y. Boateng</b><br><span style="color:var(--ink3);font-size:10.5px">P-204 · 07:58</span></td><td>Corrected result</td><td><span class="status s-warn">AMENDED</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="card"><h3>Foundation health</h3><p class="cap" style="margin-bottom:12px">All six systems live</p>
+      ${[['Offline-first & LAN sync','3 nodes reconciled','s-ok'],['Authorization (two engines)','18/18 vectors green','s-ok'],['Conflict arbitration','15/15 · 2 in review','s-warn'],['Clinical continuity','27/27 · always available','s-ok'],['Licensing & tenancy','1 tenant · offline activation','s-ok'],['Signed in-app updates','canary channel ready','s-ok']].map(x=>`<div class="rule"><span class="status ${x[2]}">●</span><b>${x[0]}</b><span class="sp" style="flex:1"></span><span style="color:var(--ink3);font-size:11px">${x[1]}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function chart(){
+  const sensitive=roleData[currentRole].sensitive;
+  const tabs=['overview','orders','medications','results','notes','vitals'];
+  let body='';
+  if(currentTab==='overview') body=`<div class="grid g2">
+    <div class="card"><h3>Active problems</h3><table class="dt"><tbody><tr><td>Type 2 diabetes mellitus</td><td><span class="status s-info">Active</span></td></tr><tr><td>Hypertension</td><td><span class="status s-info">Active</span></td></tr><tr><td>Hyperkalaemia</td><td><span class="status s-crit">Critical</span></td></tr></tbody></table></div>
+    <div class="card"><h3>Recent vitals</h3><table class="dt"><tbody><tr><td>BP</td><td>148/94 mmHg</td></tr><tr><td>Heart rate</td><td>102 bpm <span style="color:var(--ink3);font-size:10px">· monitor</span></td></tr><tr><td>SpO₂</td><td>96%</td></tr><tr><td>Temperature</td><td>37.8 °C</td></tr></tbody></table></div></div>
+    <div class="card" style="margin-top:16px"><h3>${sensitive?'Clinical summary':'Clinical summary (restricted fields masked)'}</h3><p style="color:var(--ink2)">${sensitive?'Patient presented with polyuria and weakness. K⁺ 6.2 on admission. Initial management initiated, awaiting repeat result.':'Full narrative is restricted for your role. Coded diagnoses and orders remain visible.'}</p></div>`;
+  else if(currentTab==='orders') body=`<table class="dt"><thead><tr><th>Order</th><th>Status</th><th>Ordered by</th><th>Time</th></tr></thead><tbody><tr><td>Repeat serum potassium</td><td><span class="status s-warn">Pending</span></td><td>Dr. A. Kofi</td><td>09:10</td></tr><tr><td>ECG</td><td><span class="status s-ok">Completed</span></td><td>Dr. A. Kofi</td><td>08:50</td></tr><tr><td>Insulin sliding scale</td><td><span class="status s-info">Active</span></td><td>Dr. A. Kofi</td><td>08:30</td></tr></tbody></table>`;
+  else if(currentTab==='medications') body=`<table class="dt"><thead><tr><th>Medication</th><th>Dose</th><th>Status</th></tr></thead><tbody><tr><td>Insulin (regular)</td><td>6 units SC</td><td><span class="status s-info">Active</span></td></tr><tr><td>Calcium gluconate</td><td>10 mL IV</td><td><span class="status s-ok">Administered 08:55</span></td></tr><tr><td>Lisinopril</td><td>10 mg PO</td><td><span class="status s-warn">Held — K⁺ 6.2</span></td></tr></tbody></table>`;
+  else if(currentTab==='results') body=`<table class="dt"><thead><tr><th>Test</th><th>Result</th><th>Status</th></thead><tbody><tr><td>Serum potassium</td><td style="color:var(--red);font-weight:700">6.2 mmol/L</td><td><span class="status s-crit">Critical</span></td></tr><tr><td>Creatinine</td><td>132 µmol/L</td><td><span class="status s-ok">Final</span></td></tr><tr><td>Glucose</td><td>14.8 mmol/L</td><td><span class="status s-ok">Final</span></td></tr></tbody></table>`;
+  else if(currentTab==='notes') body=`<div class="card"><h3>Progress note · 09:05</h3><p style="color:var(--ink2)">${sensitive?'Reviewed ECG. Hyperkalaemia confirmed. Calcium given, insulin/dextrose commenced. Discussed with senior.':'Narrative notes are restricted for your role.'}</p><p class="cap">Signed · Dr. A. Kofi · original retained, amendments tracked</p></div>`;
+  else body=`<div class="card"><h3>Live telemetry · bedside monitor</h3><div class="bars">
+    ${[['Heart rate',78,110],['SpO₂',95,100],['Respiratory rate',16,24],['Systolic BP',138,160]].map(x=>`<div class="barrow"><span class="lb">${x[0]}</span><span class="track"><span class="fill" style="width:${x[2]}%"></span></span><span class="vl">${x[1]}</span></div>`).join('')}</div>
+    <p class="cap" style="margin-top:12px">Buffered locally · synced when LAN is available · observation status always retained</p></div>`;
+
+  return banner()+`<div class="patienthead"><div class="avatar">KM</div><div><h2>Kwame Mensah</h2><div class="meta">P-102 · 54y · Male · Medical Ward · Bed 12 · NHIA member</div></div><div class="sp"></div><div class="allergy">⚠ ALLERGY: Penicillin — rash</div></div>
+  <div class="tabs">${tabs.map(t=>`<button class="tab ${currentTab===t?'active':''}" onclick="setTab('${t}')">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
+  ${body}`;
+}
+
+function adt(){return banner()+`<div class="pagehead"><div><h1>ADT / Bed Board</h1><p>Medical Ward · 24 beds · 21 occupied</p></div><div class="sp"></div><button class="btn primary" onclick="toast('Admission dialog opened')">+ Admit patient</button></div>
+<div class="grid g4">${[['Bed 12','K. Mensah','Occupied','s-info'],['Bed 13','A. Serwaa','Occupied','s-info'],['Bed 14','—','Available','s-ok'],['Bed 15','Y. Boateng','Discharge today','s-warn'],['Bed 16','—','Available','s-ok'],['Bed 17','M. Kwadwo','Occupied','s-info'],['Bed 18','—','Cleaning','s-warn'],['Bed 19','—','Available','s-ok']].map(b=>`<div class="card" style="padding:14px"><div class="cap">${b[0]}</div><div style="font-weight:700;margin:6px 0">${b[1]}</div><span class="status ${b[3]}">${b[2]}</span></div>`).join('')}</div>`}
+
+function orders(){return banner()+`<div class="pagehead"><div><h1>Orders (CPOE)</h1><p>7 pending · 2 due within the hour</p></div><div class="sp"></div><button class="btn primary" onclick="toast('Order entry — decission support active')">+ New order</button></div>
+<div class="card"><table class="dt"><thead><tr><th>Patient</th><th>Order</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+<tr><td>K. Mensah · P-102</td><td>Repeat serum potassium</td><td><span class="status s-crit">STAT</span></td><td><span class="status s-warn">Pending</span></td></tr>
+<tr><td>A. Serwaa · P-118</td><td>Full blood count</td><td><span class="status s-info">Routine</span></td><td><span class="status s-warn">Pending</span></td></tr>
+<tr><td>M. Kwadwo · P-310</td><td>Chest X-ray</td><td><span class="status s-info">Routine</span></td><td><span class="status s-ok">Completed</span></td></tr>
+</tbody></table></div>`}
+
+function meds(){return banner()+`<div class="pagehead"><div><h1>Medication Administration</h1><p>Medication Administration Record · Medical Ward · this shift</p></div></div>
+<div class="card"><table class="dt"><thead><tr><th>Patient</th><th>Medication</th><th>Dose / route</th><th>Due</th><th>Status</th></tr></thead><tbody>
+<tr><td>K. Mensah</td><td>Calcium gluconate</td><td>10 mL IV</td><td>08:00</td><td><span class="status s-ok">Given 08:55</span></td></tr>
+<tr><td>K. Mensah</td><td>Insulin (regular)</td><td>6 units SC</td><td>10:00</td><td><span class="status s-warn">Due</span></td></tr>
+<tr><td>A. Serwaa</td><td>Ferrous sulfate</td><td>200 mg PO</td><td>12:00</td><td><span class="status s-info">Scheduled</span></td></tr>
+<tr><td>Y. Boateng</td><td>Lisinopril</td><td>10 mg PO</td><td>08:00</td><td><span class="status s-crit">Held — K⁺ 6.2</span></td></tr>
+</tbody></table></div>`}
+
+function results(){return banner()+`<div class="pagehead"><div><h1>Lab Results</h1><p>3 critical · 1 amended · all results immutable with retained originals</p></div></div>
+<div class="card"><table class="dt"><thead><tr><th>Patient</th><th>Test</th><th>Value</th><th>Status</th><th>Provenance</th></tr></thead><tbody>
+<tr><td>K. Mensah</td><td>Serum potassium</td><td style="color:var(--red);font-weight:700">6.2</td><td><span class="status s-crit">Critical</span></td><td>Lab · 08:42</td></tr>
+<tr><td>A. Serwaa</td><td>Haemoglobin</td><td style="color:var(--red);font-weight:700">6.9</td><td><span class="status s-crit">Critical</span></td><td>Lab · 08:15</td></tr>
+<tr><td>Y. Boateng</td><td>Sodium</td><td>138</td><td><span class="status s-warn">Corrected</span></td><td>Lab · original retained</td></tr>
+<tr><td>M. Kwadwo</td><td>Glucose</td><td>5.8</td><td><span class="status s-ok">Final</span></td><td>Lab · 07:30</td></tr>
+</tbody></table></div>`}
+
+function billing(){return banner()+`<div class="pagehead"><div><h1>Billing / Claims</h1><p>Charge capture with NHIA/NHIS fields · separated from cash billing</p></div><div class="sp"></div><button class="btn primary" onclick="toast('Claim export queued for NHIA portal')">Export claims</button></div>
+<div class="card"><table class="dt"><thead><tr><th>Patient</th><th>Encounter</th><th>Tariff codes</th><th>Amount</th><th>Claim</th></tr></thead><tbody>
+<tr><td>K. Mensah</td><td>ENC-2291</td><td>lab ×2, consult, ECG</td><td>GH¢ 186.00</td><td><span class="status s-ok">Ready</span></td></tr>
+<tr><td>A. Serwaa</td><td>ENC-2288</td><td>FBC, consult</td><td>GH¢ 92.00</td><td><span class="status s-warn">Pending code</span></td></tr>
+<tr><td>Y. Boateng</td><td>ENC-2270</td><td>lab ×3, ward</td><td>GH¢ 244.00</td><td><span class="status s-info">Cash</span></td></tr>
+</tbody></table></div>`}
+
+function conflicts(){return banner()+`<div class="pagehead"><div><h1>Conflict Review</h1><p>Safety conflicts abstain to an accountable reviewer — never auto-resolved</p></div></div>
+<div class="card"><div style="border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:12px">
+  <div style="display:flex;gap:10px;align-items:center"><span class="status s-crit">ALLERGY</span><b>Dose/severity conflict · P-102</b><span style="flex:1"></span><span class="cap">2 candidates</span></div>
+  <p style="color:var(--ink2);margin-top:10px">Two concurrent values for reaction severity: <b>rash</b> (nurse, offline 08:40) vs <b>anaphylaxis</b> (physician, 08:44). Addition-wins applies to existence; severity held for clinician.</p>
+  <div class="row" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="toast('Both candidates retained for audit')">Keep both</button><button class="btn primary" onclick="toast('Resolved as anaphylaxis · logged')">Resolve as anaphylaxis</button></div>
+</div>
+<div style="border:1px solid var(--line);border-radius:10px;padding:15px">
+  <div style="display:flex;gap:10px;align-items:center"><span class="status s-warn">MEDICATION</span><b>Dose edit · P-118</b><span style="flex:1"></span><span class="cap">10 mg vs 20 mg</span></div>
+  <p style="color:var(--ink2);margin-top:10px">Equal status (active), differing dose. Rule abstains to pharmacist; stale active cannot silently win.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="toast('Review assigned to pharmacist')">Assign pharmacist</button></div>
+</div></div>`}
+
+function sync(){return banner()+`<div class="pagehead"><div><h1>Sync &amp; Nodes</h1><p>3 workstations on the facility LAN · cloud bridge active when internet is available</p></div><div class="sp"></div><button class="btn" onclick="toast('Simulated WAN outage — nodes continue locally')">Simulate WAN outage</button></div>
+<div class="grid g2"><div class="card"><h3>Nodes</h3>
+  ${[['Workstation 04 (this device)','Last sync 12s · outbox 0',false],['Workstation 07 · Nursing','Last sync 18s · outbox 2',false],['Lab terminal 02','Offline 34 min · outbox 5',true]].map(n=>`<div class="node ${n[2]?'off':''}"><span class="led"></span><div><div class="nm">${n[0]}</div><div class="sub">${n[1]}</div></div><div class="sp"></div><button class="btn ghost" onclick="toast('Node details')">Details</button></div>`).join('')}
+</div><div class="card"><h3>Replication health</h3>
+  <div class="barrow"><span class="lb">Local reads</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="vl">sub-ms</span></div>
+  <div class="barrow"><span class="lb">Outbox replayed</span><span class="track"><span class="fill" style="width:96%"></span></span><span class="vl">96%</span></div>
+  <div class="barrow"><span class="lb">Policy snapshot</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="vl">v7</span></div>
+  <p class="cap" style="margin-top:16px">Partial replication by ward and role · signed delta sync over LAN · quarantine on reconnect after long outage</p>
+</div></div>`}
+
+function authz(){const r=roleData[currentRole];return banner()+`<div class="pagehead"><div><h1>Access &amp; Roles</h1><p>Facility-configurable rules · role templates + relationships + context · dry-run before activation</p></div><div class="sp"></div><button class="btn" onclick="toast('Dry-run: no rule change applied')">Dry-run changes</button></div>
+<div class="grid g2"><div class="card"><h3>Effective permissions · ${r.role}</h3>
+  ${[['View patient chart',true],['View sensitive fields',r.sensitive],['Place orders',currentRole==='physician'],['Administer medication',['physician','nurse'].includes(currentRole)],['View facility metadata',currentRole==='director'],['Export claims',['biller','director'].includes(currentRole)]].map(x=>`<div class="rule"><button class="toggle ${x[1]?'on':''}" onclick="toast('Facility-defined rule — change requires dry-run')"></button><span>${x[0]}</span><span style="flex:1"></span><span class="status ${x[1]?'s-ok':'s-warn'}">${x[1]?'Allowed':'Denied'}</span></div>`).join('')}
+</div><div class="card"><h3>Decision contract</h3><p class="cap">Every decision is explainable and logged</p>
+  <div style="background:#0f1b2a;color:#d7e6f2;border-radius:9px;padding:13px;font-family:Consolas,monospace;font-size:11px;line-height:1.6">
+  <span style="color:#7fa8c9">POST /access/v1/evaluation</span><br>
+  { "subject": {"type":"user", ...},<br>
+  &nbsp;&nbsp;"decision": <span style="color:#8fd6c1">${r.sensitive?'true':'false'}</span>,<br>
+  &nbsp;&nbsp;"policyId": "perm-treatment-sensitive",<br>
+  &nbsp;&nbsp;"reason": "${r.sensitive?'care team + MFA':'explicit forbid: role'}" }
+  </div>
+  <p class="cap" style="margin-top:12px">AuthZEN-shaped · Cedar policy · OpenFGA graph · 18/18 vectors green</p>
+</div></div>`}
+
+function continuity(){return banner()+`<div class="pagehead"><div><h1>Entitlement &amp; Clinical Continuity</h1><p>License expiry never removes clinical capability — hard invariant</p></div><div class="sp"></div><button class="btn ${expired?'':'danger'}" onclick="toggleExpiry()">${expired?'Simulate renewal':'Simulate license expiry'}</button></div>
+<div class="grid g3">
+  <div class="card stat"><div class="cap">Current state</div><div class="n" style="font-size:17px;color:${expired?'var(--gold)':'var(--green)'}">${expired?'EXPIRED_CONTINUITY':'ACTIVE'}</div><div class="d">${expired?'Full care · commercial degraded':'Full operation'}</div></div>
+  <div class="card stat"><div class="cap">Clinical functions</div><div class="n" style="color:var(--green);font-size:22px">FULL</div><div class="d">In every state, always</div></div>
+  <div class="card stat"><div class="cap">Audit state</div><div class="n" style="font-size:13px;padding-top:12px">${expired?'expired_but_in_use':'normal'}</div><div class="d">Logged per session</div></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>Guaranteed in every state</h3><p style="color:var(--ink2)">View chart · document · orders · medications · results · vitals · allergies · break-glass · local sync · audit · export of own records · patient search.</p>
+<h3 style="margin-top:14px">May degrade on expiry</h3><p style="color:var(--ink2);margin-bottom:0">New module activation · vendor analytics · premium support · multi-site expansion · marketplace apps. Nothing a clinician needs to treat a patient is on this list.</p></div>`}
+
+function audit(){return banner()+`<div class="pagehead"><div><h1>Audit Log</h1><p>Append-only · tamper-evident · every authorization decision explainable</p></div></div>
+<div class="card"><table class="dt"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>Decision</th><th>Rule</th></tr></thead><tbody>
+<tr><td>09:12:04</td><td>Dr. A. Kofi</td><td>viewSensitive</td><td>Patient/p-102</td><td><span class="status s-ok">Allow</span></td><td>perm-treatment-sensitive</td></tr>
+<tr><td>09:10:51</td><td>K. Owusu</td><td>viewSensitive</td><td>Patient/p-118</td><td><span class="status s-crit">Deny</span></td><td>forbid-billing-behavioral</td></tr>
+<tr><td>09:08:33</td><td>Sr. M. Adjei</td><td>breakGlass</td><td>Patient/p-204</td><td><span class="status s-warn">Granted</span></td><td>4h TTL · review required</td></tr>
+<tr><td>09:02:17</td><td>S. Boateng</td><td>viewRecord</td><td>Patient/p-301</td><td><span class="status s-crit">Deny</span></td><td>forbid-cross-tenant</td></tr>
+<tr><td>08:58:40</td><td>System</td><td>policySnapshot</td><td>policy/v7</td><td><span class="status s-info">Applied</span></td><td>signed · effective-dated</td></tr>
+</tbody></table></div>`}
+
+const pages={dashboard,chart,adt,orders,meds,results,billing,conflicts,sync,authz,continuity,audit};
+function render(){
+  document.getElementById('crumb').textContent=titles[currentPage];
+  const r=roleData[currentRole];
+  document.getElementById('un').textContent=r.name;document.getElementById('ur').textContent=r.role;document.getElementById('av').textContent=r.av;
+  document.getElementById('content').innerHTML=pages[currentPage]();
+  document.querySelectorAll('.navitem').forEach(n=>{
+    const allowed=r.nav.includes(n.dataset.page);
+    n.style.display=allowed?'flex':'none';
+    n.classList.toggle('active',n.dataset.page===currentPage);
+  });
+  const lc=document.getElementById('licChip');
+  lc.className='chip '+(expired?'warn':'ok');lc.innerHTML=`<span class="p"></span>${expired?'Expired · care continues':'Licensed · 214 days'}`;
+}
+function go(p){if(!roleData[currentRole].nav.includes(p)){toast('Not permitted for this role');return}currentPage=p;render();document.getElementById('content').scrollTop=0}
+function setTab(t){currentTab=t;render()}
+function toggleExpiry(){expired=!expired;toast(expired?'License expired — clinical care unchanged':'License renewed');render()}
+function closeGlass(){document.getElementById('glassModal').classList.remove('show')}
+function grantGlass(){closeGlass();toast('Emergency access granted · 4h · privacy team alerted')}
+document.querySelectorAll('.navitem').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+document.getElementById('roleSel').addEventListener('change',e=>{currentRole=e.target.value;if(!roleData[currentRole].nav.includes(currentPage))currentPage='dashboard';toast('Role switched — visible data now reflects its permissions');render()});
+document.getElementById('glassBtn').addEventListener('click',()=>document.getElementById('glassModal').classList.add('show'));
+render();
+</script>
+</body>
+</html>

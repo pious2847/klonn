@@ -1,0 +1,38 @@
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'dart:io';
+
+import 'package:klonn/data/app_database.dart';
+import 'package:klonn/data/app_repository.dart';
+
+/// Reset all seeded tables so repository tests are isolated, then reseed.
+/// Tests share one SQLite file on disk, so each must start from a clean state.
+Future<AppRepository> resetAndSeed() async {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+  await AppDatabase().close();
+  // Unique file per test isolate so parallel test files cannot race.
+  final dir = await databaseFactory.getDatabasesPath();
+  final path = '$dir${Platform.pathSeparator}klonn_test_${DateTime.now().microsecondsSinceEpoch}.db';
+  AppDatabase().testPath = path;
+  final Database db = await AppDatabase().database;
+  for (final table in [
+    'audit_log', 'outbox', 'nodes', 'preferences', 'entitlement', 'users',
+    'facility_rules', 'conflict_cases', 'charges', 'claims',
+    'lab_results', 'medication_administrations', 'orders', 'encounters',
+    'vitals', 'clinical_notes', 'problem_list', 'documents',
+    'care_plans', 'care_plan_goals', 'care_plan_interventions',
+    'care_plan_status_history', 'programme_enrolments',
+    'lab_specimens', 'specimen_events', 'accession_sequence',
+    'vault_config', 'vault_events',
+    'appointments',
+    'queue_entries', 'consents', 'patient_identifiers',
+    'patient_aliases', 'merge_history',
+    'beds', 'allergies', 'patients', 'staff', 'facilities', 'organizations',
+  ]) {
+    await db.delete(table);
+  }
+  final repo = AppRepository();
+  await repo.seed();
+  await repo.seedBeds();
+  return repo;
+}

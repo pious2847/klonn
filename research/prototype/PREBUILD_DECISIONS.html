@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMS — Pre-Build Decision Dossier</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;--line:#e0e6ec;--line2:#eef2f5;--accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;--crimson:#a12a42;--crimson-soft:#fbeaf0;--green:#17714e;--green-soft:#e6f4ed;--gold:#936a12;--gold-soft:#fbf3df}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:1.65}
+  .wrap{max-width:1120px;margin:0 auto;padding:30px 34px 90px}
+  .cover{background:linear-gradient(135deg,#101d33,#17456e 55%,#0e7280);color:#fff;border-radius:20px;padding:44px 46px 38px}
+  .cover h1{font-size:32px;margin:12px 0 10px;line-height:1.16}
+  .cover p{opacity:.94;max-width:800px}
+  .tag{display:inline-block;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:100px;font-size:11.5px;margin:3px 5px 0 0;font-weight:600}
+  section{margin-top:46px}h2{font-size:24px;margin:0 0 6px}h3{font-size:16px;margin:24px 0 10px}
+  p{margin:0 0 12px}.sub{color:var(--ink2);margin-bottom:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 23px;margin-bottom:15px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05)}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:14px 18px;margin:14px 0}
+  .d{background:var(--accent-soft);border-color:var(--accent)}.g{background:var(--green-soft);border-color:var(--green)}.w{background:var(--crimson-soft);border-color:var(--crimson)}.n{background:#fbf4e4;border-color:var(--gold)}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-family:"SFMono-Regular",Consolas,monospace;font-size:.9em}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:12.8px}
+  th{background:#f1f4f7;text-align:left;padding:10px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+  td{padding:10px 12px;border-top:1px solid var(--line2);vertical-align:top}
+  ul{margin:8px 0 12px;padding-left:20px}li{margin-bottom:6px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10.5px;font-weight:750;text-transform:uppercase;background:var(--green-soft);color:var(--green)}
+  .decision{font-weight:700;color:var(--accent)}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:20px;color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700">Pre-build phase · decisions locked</div>
+  <h1>Pre-Build Decision Dossier</h1>
+  <p>Every open question resolved with a recommended default so nothing stalls. Records your four decisions, sets the first-release scope to prove everything, and defines the reasoned default facility profile to use until real facilities are available.</p>
+  <div><span class="tag">Windows desktop first</span><span class="tag">Calm clinical premium</span><span class="tag">Reasoned default profile</span><span class="tag">First release: prove everything</span><span class="tag">17 Dec 2026</span></div>
+</header>
+
+<section>
+  <h2>1 · Your four decisions (locked)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Question</th><th>Decision</th><th>Consequence for build</th></tr></thead>
+    <tbody>
+      <tr><td><strong>First platform</strong></td><td class="decision">Windows desktop first</td><td>MSIX packaging + <code>.appinstaller</code> from a signed LAN share is the update path. SQLite local store, no WASM. Flutter desktop target only in v1 — Android deferred but the architecture keeps the door open.</td></tr>
+      <tr><td><strong>UI direction</strong></td><td class="decision">Calm clinical premium</td><td>Deep teal/slate, generous whitespace, crisp typography, restrained accent. Fatigue-aware for long shifts. Design system defined in the prototype.</td></tr>
+      <tr><td><strong>Facility access</strong></td><td class="decision">Not yet — reasoned default</td><td>Build a comprehensive generic facility profile from common hospital job functions, with every assumption flagged in <code>assumptions.md</code> and a one-page intake to refine it later.</td></tr>
+      <tr><td><strong>First release proof</strong></td><td class="decision">Everything</td><td>Read literally: the first release must demonstrate the whole foundation, not a single ward. Delivered as a full simulated-hospital build on synthetic data — breadth with all six foundation systems live — then piloted.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="n callout"><strong>Lead note on "everything":</strong> you chose breadth over a narrow ward pilot. I'll honour it, but with one guardrail: the first release is a <strong>simulated full hospital</strong> — every module and all six foundation systems running on synthetic data — not a production deployment. That proves everything without putting untested software in front of real patients. The transition to a live pilot is a separate, explicit gate.</div>
+</section>
+
+<section>
+  <h2>2 · First release scope — "prove everything" defined</h2>
+  <p class="sub">Six foundation systems must each be demonstrably live. Clinical features are included at working depth, not as static mockups.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Foundation system</th><th>What the first release must prove</th><th>How it is demonstrated</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. Offline-first + LAN sync</strong></td><td>Workstation operates with network cable unplugged; two nodes reconcile; cloud sync resumes when internet returns</td><td>Three-node LAN with a simulated WAN outage; sync status panel shows deltas, conflicts and last-synced</td></tr>
+      <tr><td><strong>2. Authorization</strong></td><td>Facility-configurable rules; same user different role per facility; break-glass; field masking; row-level visibility</td><td>Role switcher in the UI; all 18 authorization vectors green in CI</td></tr>
+      <tr><td><strong>3. Conflict arbitration</strong></td><td>All 10 data types resolve per registry; safety conflicts abstain to review</td><td>Conflict review queue populated by injected scenarios; all 15 vectors green</td></tr>
+      <tr><td><strong>4. Clinical continuity</strong></td><td>License expiry NEVER logs out; commercial features degrade; data preserved</td><td>Expiry simulator toggle in the UI; all 27 vectors green</td></tr>
+      <tr><td><strong>5. Licensing / tenancy</strong></td><td>Organization activation, tenant isolation, offline activation challenge-response</td><td>Two tenants in the simulator with cross-tenant access attempts blocked</td></tr>
+      <tr><td><strong>6. Update mechanism</strong></td><td>Signed in-app update from LAN share, blocked while outbox non-empty</td><td>Simulated update flow with signature verification and canary rollout</td></tr>
+    </tbody>
+  </table></div>
+  <div class="g callout"><strong>Clinical modules at working depth:</strong> patient registration + ADT, charting, CPOE, medication administration, lab order→result→billing, vitals, clinical notes, allergy checks, charge capture with NHIA/NHIS fields, break-glass, audit log, sync status, and facility rule administration. Blood bank, molecular diagnostics, anatomic pathology and device control remain integration targets — unchanged from the recon cut line.</div>
+</section>
+
+<section>
+  <h2>3 · Reasoned default facility profile</h2>
+  <p class="sub">Use until real facility intake arrives. Every item is an explicit, reversible assumption — not a hidden default.</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Organization & tenancy</h3><ul>
+      <li>One <strong>organization</strong> (licensee), one primary <strong>facility</strong> with three wards (medical, surgical, maternity).</li>
+      <li>Outpatient clinic attached to the same facility, separate waiting-area workstations.</li>
+      <li>Single country (Ghana), data residency local with optional cloud backup to a named region.</li>
+    </ul></div>
+    <div class="card"><h3 style="margin-top:0">Role templates (job-function based)</h3><ul>
+      <li>Reception / registrar, nurse, physician, pharmacist, lab scientist, radiologist, coder, biller, medical records, facility administrator, IT security.</li>
+      <li>Facility director manages metadata only — no patient access by inheritance.</li>
+      <li>Each role = template + facility scope + narrow grants + always-winning denials.</li>
+    </ul></div>
+    <div class="card"><h3 style="margin-top:0">Sensitive fields (assumed)</h3><ul>
+      <li>Behavioural health, HIV/status, sexual health, genetics, minors, financial identifiers — separate <code>can_view_sensitive</code> permission.</li>
+      <li>Billing + behavioural_health = hard forbid; treatment widens access.</li>
+      <li>Allergy additions win; removals need evidence; re-instatement requires review.</li>
+    </ul></div>
+    <div class="card"><h3 style="margin-top:0">Session & continuity</h3><ul>
+      <li>Screen shield after 90 s idle; badge/biometric re-entry ≤5 s; no auto-termination.</li>
+      <li>Licence grace 30 days; expiry = full clinical access + commercial degradation + <code>expired_but_in_use</code> audit.</li>
+      <li>Break-glass: 4-hour TTL, reason required, privacy team alerted, mandatory post-review.</li>
+    </ul></div>
+  </div>
+  <div class="w callout"><strong>Assumption register:</strong> all of the above ship in <code>assumptions.md</code> with an ID, the assumption, why it was chosen, and how to verify it with a real facility. Facility intake replaces assumptions one by one — never silently.</div>
+</section>
+
+<section>
+  <h2>4 · Licensing commercial terms (proposed defaults)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Term</th><th>Default</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Licensee</td><td>Organization / facility group</td><td>One tenant ID per licensee; subsidiaries can hold separate licensees</td></tr>
+      <tr><td>Metric</td><td>Named users + device cap</td><td>Works offline; true concurrent licensing conflicts with offline-first</td></tr>
+      <tr><td>Grace period</td><td>30 days</td><td>Full clinical access throughout; visible banner from day 1</td></tr>
+      <tr><td>Post-grace</td><td>EXPIRED_CONTINUITY</td><td>Clinical unchanged; commercial degraded; audit flagged</td></tr>
+      <tr><td>Activation</td><td>Offline challenge-response</td><td>Ed25519 signed, tenant+device+nonce bound; no internet required</td></tr>
+      <tr><td>Revocation</td><td>Signed CRL out-of-band</td><td>Propagation = lease + grace + CRL delivery; stated honestly</td></tr>
+      <tr><td>On expiry</td><td>No lockout, no deletion</td><td>Hard invariant in <code>continuity-model.json</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>5 · Build order (proof-first)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Phase</th><th>Deliverable</th><th>Gate</th></tr></thead>
+    <tbody>
+      <tr><td><strong>P0 · Design</strong></td><td>Design system + clickable prototype (this phase), decision dossier signed off</td><td>You approve the visual direction and scope</td></tr>
+      <tr><td><strong>P1 · Foundation</strong></td><td>Windows shell, SQLite store, event log, versioning, device keys, licence verification, AuthZEN-shaped PEP</td><td>Foundation runs on one machine with synthetic data</td></tr>
+      <tr><td><strong>P2 · Sync & authority</strong></td><td>Durable outbox, LAN peer sync, cloud bridge, conflict arbiter wired to registry, review queue</td><td>Three nodes reconcile after a simulated outage; 33 vectors green in CI</td></tr>
+      <tr><td><strong>P3 · Clinical core</strong></td><td>Patient/ADT, charting, CPOE, meds, results, vitals, notes, allergy, billing with NHIA fields</td><td>Full simulated-hospital workflow end to end</td></tr>
+      <tr><td><strong>P4 · Administration & continuity</strong></td><td>Facility rule admin, role studio, dry-run, break-glass, expiry states, audit console</td><td>All four spike suites green; rule changes tested with dry-run</td></tr>
+      <tr><td><strong>P5 · Update & pilot gate</strong></td><td>MSIX <code>.appinstaller</code>, canary rollout, signed artifacts, pilot readiness review</td><td>Explicit go/no-go before any real patient data</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>6 · Ready to build</h2>
+  <div class="d callout"><strong>Status: decisions locked, foundation specified, spikes green. Ready for P0 sign-off.</strong> The clickable prototype in the <code>prototype/</code> folder is the visual contract for the premium UI/UX. Review it, tell me what to change, and on approval we move to P1.</div>
+</section>
+
+</div>
+</body>
+</html>

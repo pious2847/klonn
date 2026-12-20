@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMS — Comparative Evaluation & Foundation Blueprint</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--surface:#ffffff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;
+    --line:#e0e6ec;--line2:#eef2f5;
+    --accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;
+    --violet:#5943a5;--violet-soft:#f0ecfa;
+    --crimson:#a12a42;--crimson-soft:#fbeaf0;
+    --green:#17714e;--green-soft:#e6f4ed;
+    --gold:#936a12;--gold-soft:#fbf3df;
+    --shadow:0 1px 2px rgba(18,32,48,.05),0 10px 30px rgba(18,32,48,.06);
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.88em;background:var(--line2);padding:1px 5px;border-radius:5px;color:#22405c}
+
+  .wrap{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:38px;padding:0 38px 90px}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 8px 40px 0;border-right:1px solid var(--line)}
+  .toc .brand{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .toc .ver{font-size:11px;color:var(--ink3);margin-bottom:24px}
+  .toc a{display:block;padding:7px 12px;margin:1px 0;border-radius:8px;color:var(--ink2);font-size:13px;line-height:1.35;border-left:2px solid transparent}
+  .toc a:hover{background:var(--surface);color:var(--accent);text-decoration:none}
+  .toc a.active{background:var(--accent-soft);color:var(--accent);font-weight:650;border-left-color:var(--accent)}
+  .toc .grp{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:700;margin:20px 12px 7px}
+  main{min-width:0;padding-top:30px}
+
+  .cover{background:linear-gradient(135deg,#111f3a 0%,#17456e 52%,#0e7280 100%);color:#fff;border-radius:20px;padding:48px 50px 42px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.08)}
+  .cover:after{content:"";position:absolute;right:-70px;top:-100px;width:440px;height:440px;border-radius:50%;background:rgba(255,255,255,.055)}
+  .cover:before{content:"";position:absolute;right:110px;bottom:-180px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.04)}
+  .eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;opacity:.82;font-weight:700}
+  .cover h1{font-size:38px;line-height:1.16;margin:14px 0 12px;letter-spacing:-.02em;max-width:820px;font-weight:760}
+  .cover p.lede{font-size:16px;opacity:.92;max-width:780px;margin:0 0 24px;line-height:1.6}
+  .metarow{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+  .metarow span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600}
+
+  section{margin-top:54px;scroll-margin-top:18px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-num{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.1em;padding-top:5px}
+  h2{font-size:27px;letter-spacing:-.02em;margin:0;font-weight:740;line-height:1.25}
+  .sec-sub{color:var(--ink2);margin:6px 0 24px;max-width:920px;font-size:14.5px}
+  h3{font-size:17px;margin:32px 0 12px;font-weight:700;letter-spacing:-.01em}
+  h4{font-size:14px;margin:20px 0 8px;font-weight:700;color:var(--ink2)}
+  p{margin:0 0 13px}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:.9em;font-family:"SFMono-Regular",Consolas,monospace}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px 26px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05);margin-bottom:18px}
+  .card.tight{padding:18px 20px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:1050px){.grid2,.grid3{grid-template-columns:1fr}.cover{padding:34px 26px}.cover h1{font-size:30px}}
+
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .decision{border-color:var(--accent);background:var(--accent-soft)}.decision strong{color:var(--accent)}
+  .warn{border-color:var(--crimson);background:var(--crimson-soft)}.warn strong{color:var(--crimson)}
+  .note{border-color:var(--gold);background:#fbf4e4}.note strong{color:var(--gold)}
+  .insight{border-color:var(--violet);background:var(--violet-soft)}.insight strong{color:var(--violet)}
+  .good{border-color:var(--green);background:var(--green-soft)}.good strong{color:var(--green)}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 1px 2px rgba(20,32,48,.05);margin:14px 0 20px}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:720px}
+  th{text-align:left;background:#f1f4f7;font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);padding:12px 14px;border-bottom:1px solid var(--line)}
+  td{padding:12px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+  td strong{font-weight:680}
+  .badge{display:inline-block;font-size:10px;font-weight:760;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:100px;white-space:nowrap}
+  .b-reuse{background:var(--green-soft);color:var(--green)}
+  .b-reinvent{background:var(--violet-soft);color:var(--violet)}
+  .b-no{background:#eef0f3;color:var(--ink3)}
+  .b-crit{background:var(--crimson-soft);color:var(--crimson)}
+
+  ul.clean,ol.clean{margin:8px 0 14px;padding-left:20px}
+  ul.clean li,ol.clean li{margin-bottom:7px}
+  ul.clean li::marker{color:var(--accent)}
+  .check li{list-style:none;position:relative;padding-left:26px;margin-bottom:9px}
+  .check li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+  .cross li{list-style:none;position:relative;padding-left:26px;margin-bottom:9px}
+  .cross li:before{content:"✕";position:absolute;left:0;color:var(--crimson);font-weight:800}
+
+  /* Layer stack diagram */
+  .stack{display:flex;flex-direction:column;gap:8px;margin:18px 0 8px}
+  .layer{display:grid;grid-template-columns:78px 1fr auto;gap:14px;align-items:center;padding:13px 18px;border-radius:11px;border:1px solid var(--line);background:var(--surface)}
+  .layer .lv{font-size:10px;font-weight:800;color:#fff;background:var(--accent);border-radius:7px;padding:6px 0;text-align:center;letter-spacing:.06em}
+  .layer .body b{display:block;font-size:13.5px;margin-bottom:2px}
+  .layer .body span{font-size:12px;color:var(--ink2)}
+  .layer .side{font-size:10.5px;color:var(--ink3);text-align:right;max-width:170px;line-height:1.4}
+  .layer.l0 .lv{background:#2b3f57}.layer.l1 .lv{background:#1d5a80}.layer.l2 .lv{background:#0e7280}
+  .layer.l3 .lv{background:#5943a5}.layer.l4 .lv{background:#2f6f8f}.layer.l5 .lv{background:#3c7a5e}
+  .layer.l6 .lv{background:#936a12}.layer.l7 .lv{background:#8c3550}
+  .layer.cross{border-style:dashed;background:#f9fafc}
+  .layer.cross .lv{background:var(--ink3)}
+
+  /* Flow steps */
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:16px 0}
+  .flow .step{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.45}
+  .flow .step b{display:block;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+  .flow .arrow{align-self:center;color:var(--ink3);font-weight:800;font-size:15px}
+
+  .dopanel{border-radius:14px;padding:22px 24px;border:1px solid}
+  .do{background:var(--green-soft);border-color:#c8e4d5}.dont{background:var(--crimson-soft);border-color:#f2d0d8}
+  .dopanel h3{margin:0 0 14px;font-size:16px}
+  .do h3{color:var(--green)}.dont h3{color:var(--crimson)}
+  .dopanel ul{padding-left:20px;margin:0;font-size:13.4px}
+  .dopanel li{margin-bottom:9px}
+
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 1px 2px rgba(20,32,48,.05)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+  @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat .n{font-size:24px;font-weight:780;color:var(--accent);letter-spacing:-.03em;line-height:1.1}
+  .stat .t{font-size:11.5px;color:var(--ink2);margin-top:6px}
+
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+  @media print{body{background:#fff}.card,.stat,.table-wrap,.layer{box-shadow:none;break-inside:avoid}.cover{background:none;color:#000;border-bottom:3px solid #17456e}.cover h1,.cover p.lede{color:#000}}
+</style>
+</head>
+<body style="margin:0;background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65">
+<div style="max-width:1180px;margin:0 auto;padding:30px 34px 90px">
+
+<header class="cover" style="background:linear-gradient(135deg,#101d33 0%,#17456e 55%,#0e7280 100%);color:#fff;border-radius:20px;padding:46px 48px 40px;position:relative;overflow:hidden">
+  <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700">Phase 2 · Comparative evaluation & foundation design</div>
+  <h1 style="font-size:38px;line-height:1.15;margin:14px 0 12px;max-width:820px">What to Keep, What to Reinvent,<br>and the Foundation to Build On</h1>
+  <p style="font-size:16px;opacity:.93;max-width:780px;margin:0 0 24px">A decision dossier: a teardown of how existing hospital systems solved the problem, where they fell short and why, followed by the proposed foundation layers — including licensing/tenant activation and facility-defined, context-aware permissions.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <span style="background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600">Lead architect decision document</span>
+    <span style="background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600">17 Dec 2026</span>
+    <span style="background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600">Companion to Recon Dossier v1.0</span>
+  </div>
+</header>
+
+<!-- EXEC -->
+<section style="margin-top:52px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">01</span><h2 style="font-size:27px;margin:0">My position, up front</h2></div>
+  <p class="sec-sub">You asked me to take charge. This is what I would sign off on before anyone writes production code.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n">8</div><div class="t">Foundation layers. Build these before any clinical feature — they are load-bearing.</div></div>
+    <div class="stat"><div class="n">5</div><div class="t">Components worth reinventing because no existing product fits the offline + facility-defined model.</div></div>
+    <div class="stat"><div class="n">2</div><div class="t">Authorization engines working together: a relationship graph for visibility, a policy engine for context.</div></div>
+    <div class="stat"><div class="n">0</div><div class="t">Trusted client-supplied facts. Facility, care team and role come from signed server data, never request JSON.</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">The five calls I am making</h3>
+    <ol class="clean" style="margin-bottom:0">
+      <li><strong>Adopt FHIR R4 as the canonical data shape, not as an afterthought.</strong> It gives us patient/encounter/PractitionerRole/Organization semantics for free, and it is the only way the "facility defines the rules" requirement becomes tractable — tenancy, roles and care teams are already modelled in FHIR resources.</li>
+      <li><strong>Split authorization into two engines and never merge them.</strong> A relationship graph (ReBAC) answers <em>"which records can this person see?"</em>; a policy engine (ABAC with default-deny and forbid-always-wins) answers <em>"under what conditions, and with which fields masked?"</em> Static RBAC alone will collapse under facility-specific rules.</li>
+      <li><strong>The license is not the security boundary — identity is.</strong> A signed license decides whether an <em>organization</em> may run the software. Credentials plus policies decide what a <em>person</em> may see. Conflating them is the classic design error that destroys multi-tenant isolation.</li>
+      <li><strong>Reinvent exactly five things:</strong> offline clinical conflict arbitration, an offline-capable signed policy distribution model, offline license activation bound to tenant+device+nonce, sync-aware permission caching, and a facility rule "dry-run" preview. Reuse everything else — cryptography, SQLite, CRDT libraries, standards, off-the-shelf engines.</li>
+      <li><strong>Make the foundation layer versioned and migratable from day one.</strong> Schema version, policy version, entitlement version, sync protocol version. If a workstation is offline for a month, every one of those must have a defined reconciliation path.</li>
+    </ol>
+  </div>
+
+  <div class="decision callout"><strong>Core principle for everything that follows:</strong> every rule the facility defines must be <strong>data, not code</strong>, and every decision the system makes must be <strong>explainable and logged</strong>. If an administrator cannot change a rule without a release, or an auditor cannot answer "why was this shown?", the foundation has failed.</div>
+</section>
+
+<!-- TEARDOWN -->
+<section id="teardown" style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">02</span><h2 style="font-size:27px;margin:0">Comparative teardown</h2></div>
+  <p class="sec-sub">For each dimension: what mature systems did, what they missed, why they ended up that way, and my recommendation. "Why" matters — most of these were rational decisions under old constraints, not incompetence.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:13%">Dimension</th><th>What existing systems do</th><th>What they missed / why it happened that way</th><th>Our move</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Data model</strong></td>
+          <td>Epic's hierarchical Chronicles for bedside speed with nightly SQL extracts; Oracle's single relational schema driven by <code>CODE_VALUE</code>/<code>CODE_SET</code>; many regional systems are flat and local.</td>
+          <td>Excellent at one-patient chart traversal, poor at cross-patient analytics and external integration. These models predate FHIR and were optimised for a single institution with its own analysts. Portability and third-party exchange were not design goals.</td>
+          <td>FHIR R4-shaped canonical resources locally, with a separate append-only event log. Read models / extracts for analytics — never query the transactional store. <span class="badge b-reuse">Reuse standard</span></td>
+        </tr>
+        <tr>
+          <td><strong>Offline operation</strong></td>
+          <td>Mostly weak in large EHRs; Bahmni, DHIS2 Android capture, SamLab and e-Tracker do offline-then-sync in low-resource settings.</td>
+          <td>Large vendors assumed reliable institutional networks. Low-resource systems solved transport but usually kept a simple "last write wins" or server-authoritative model — insufficient where two clinicians edit the same record offline.</td>
+          <td>Offline-first local SQLite + durable outbox + partial replication + <strong>explicit conflict rules per data type</strong>. Clinical facts are never silently merged. <span class="badge b-reinvent">Reinvent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Interoperability</strong></td>
+          <td>HL7 v2 and proprietary interfaces; newer platforms expose FHIR R4 APIs; national systems add DHIS2 reporting.</td>
+          <td>Interfaces are bespoke and brittle; the system's own database remains the real contract, so every partner needs custom mapping. Interface ownership is often unclear.</td>
+          <td>FHIR-native from the start, IHE profiles where mature, AuthZEN for authorization portability, DHIS2/FHIR named in the contract. <span class="badge b-reuse">Reuse standard</span></td>
+        </tr>
+        <tr>
+          <td><strong>Access control</strong></td>
+          <td>Static RBAC with broad job roles; "all clinical" role is a common audit finding; some systems bolt on location attributes.</td>
+          <td>RBAC was the regulatory floor and simpler to administer. Facility-specific rules produced "role explosion" — hundreds of near-duplicate roles — so teams defaulted to over-broad roles. Reviewing a role matrix was easier than modelling relationships.</td>
+          <td>Role templates + ReBAC care-team/facility graph + ABAC context + field-level sensitivity + time-boxed break-glass. Facility is a first-class dimension. <span class="badge b-reinvent">Reinvent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Multi-tenancy</strong></td>
+          <td>Historically one deployment per facility or per hospital group; SaaS products pool tenants with a tenant ID.</td>
+          <td>On-prem deployment made tenancy a physical boundary, so nobody built fine tenant isolation. Modern SaaS assumed permanent connectivity for entitlement checks.</td>
+          <td>Tenant = licensee. Isolate by signed tenant context, RLS, tenant-scoped cache/index/storage keys, plus offline activation. Pool small facilities, silo large ones. <span class="badge b-reinvent">Reinvent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Audit</strong></td>
+          <td>Application logs, database audit tables, SIEM export; often added late.</td>
+          <td>Built for debugging and compliance evidence, not for explaining a single authorization decision. The "read and examine" obligation is frequently unmet in practice.</td>
+          <td>Append-only, signed decision log from day one: actor, purpose, patient, fields released, policy ID, decision ID, sync state. <span class="badge b-reinvent">Reinvent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Licensing</strong></td>
+          <td>Perpetual keys, node-locked seats, or SaaS subscriptions with online entitlement checks.</td>
+          <td>Concurrent/floating licences require a server and conflict with offline-first. Offline activation is usually a weakened afterthought (a typed key, trusted forever), which is exactly the model that fails clinical governance.</td>
+          <td>Signed offline challenge-response with lease + grace + CRL, bound to tenant, device fingerprint and nonce. <span class="badge b-reinvent">Reinvent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Updates</strong></td>
+          <td>Store-driven updates, Citrix/thick-client distribution, or manual installer runs.</td>
+          <td>Channel assumptions: reliable internet, central IT, or app store. Hospital LANs with no internet were an edge case.</td>
+          <td>MSIX <code>.appinstaller</code> from a signed LAN share, cloud secondary; signed, canary-tested, blocked while outbox non-empty. <span class="badge b-reuse">Reuse platform</span></td>
+        </tr>
+        <tr>
+          <td><strong>Devices</strong></td>
+          <td>Vendor-specific middleware; proprietary monitor protocols; occasional HL7 v2 feed.</td>
+          <td>Device vendors optimised for their own ecosystem; integration was a services business. Standards existed but were fragmented across four layers.</td>
+          <td>Read-only gateway using IHE SDPi actor patterns; IEEE 11073 → FHIR Observation mapping; local time-series buffer. No control, no alarms in v1. <span class="badge b-reuse">Reuse standard</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="insight callout"><strong>The pattern behind "why":</strong> nearly every weakness is a rational optimisation for an institution with stable networks, central IT and single-owner data. Our context — intermittent connectivity, facility-defined rules, multi-tenant distribution — is different enough that reusing their <em>assumptions</em> would be a mistake, even where we reuse their <em>standards</em>.</div>
+</section>
+
+<!-- REINVENT -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">03</span><h2 style="font-size:27px;margin:0">Reinvent deliberately — and only where justified</h2></div>
+  <p class="sec-sub">You explicitly allowed reinventing wheels. Here is the disciplined version: five things to build ourselves, and a longer list we should absolutely not rebuild.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0;color:var(--violet)">Build ourselves (no product fits)</h4>
+      <ol class="clean" style="margin-bottom:0">
+        <li><strong>Clinical conflict arbitration.</strong> A per-field rule registry that says which authority wins for allergies, orders, results, stock and notes — with a human-review queue when the rule cannot decide.</li>
+        <li><strong>Signed offline policy distribution.</strong> Versioned policy snapshots that a disconnected workstation can evaluate locally, with effective dates and a defined "stale policy" behaviour.</li>
+        <li><strong>Offline tenant activation.</strong> Challenge-response bound to tenant + device + nonce, with lease renewal, grace and out-of-band revocation — usable through a LAN admin console, USB or QR.</li>
+        <li><strong>Sync-aware permission caching.</strong> Permissions must travel with the data and be invalidated on care-team, facility, role, consent and shift changes — offline included.</li>
+        <li><strong>Rule dry-run preview.</strong> "What would this new rule change for real records?" — nobody in the surveyed engines offers this; it must be a schema decision in our data layer.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0;color:var(--green)">Reuse — do not rebuild</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Ed25519 / ECDSA signatures, TLS 1.3, AES-GCM, KMS/HSM — cryptography is never bespoke.</li>
+        <li>SQLite as the local store; standard sync engines where they fit (PowerSync/Automerge/CR-SQLite), CRDT libraries for collaborative text only.</li>
+        <li>FHIR R4 resources, LOINC/SNOMED/UCUM, HL7 v2, DICOMweb, IHE profiles.</li>
+        <li>OIDC/SCIM for identity lifecycle; AuthZEN for PEP↔PDP interoperability.</li>
+        <li>A mature policy engine: Cedar (forbid-always-wins), OPA (compiled SQL filters) or OpenFGA/Casbin (relationship domains). Choose by use, not by novelty.</li>
+        <li>MSIX/Sparkle packaging and platform update mechanisms.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn callout"><strong>Reinventing the wrong things is the biggest avoidable risk.</strong> Building our own crypto, our own database, our own FHIR server or our own policy language would consume the entire programme and produce a weaker result. The five items above are the gaps where the market genuinely has no answer for our context.</div>
+</section>
+
+<!-- FOUNDATION -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">04</span><h2 style="font-size:27px;margin:0">The foundation: eight layers</h2></div>
+  <p class="sec-sub">This is the "strong layer" you asked for. Each layer has one job and a defined interface. Rules: a layer only calls downward; nothing bypasses L3 authorization to reach data; cross-cutting concerns are not sprinkled through feature code.</p>
+
+  <div class="stack">
+    <div class="layer l7"><div class="lv">L7</div><div class="body"><b>Operations & trust</b><span>Audit pipeline, monitoring, signed updates, backup/restore, incident response, key rotation</span></div><div class="side">Observability from day one</div></div>
+    <div class="layer l6"><div class="lv">L6</div><div class="body"><b>Application / UI</b><span>Flutter shell, role-driven rendering, offline indicators, conflict review screens, facility branding</span></div><div class="side">Never the authority for a decision</div></div>
+    <div class="layer l5"><div class="lv">L5</div><div class="body"><b>Integration</b><span>HL7 v2, FHIR R4, DHIS2 reporting, device gateway, claims export</span></div><div class="side">All through the policy layer</div></div>
+    <div class="layer l4"><div class="lv">L4</div><div class="body"><b>Domain services</b><span>Patient, ADT, orders, lab, pharmacy, billing, scheduling — thin, policy-aware</span></div><div class="side">No direct DB access</div></div>
+    <div class="layer l3"><div class="lv">L3</div><div class="body"><b>Authorization</b><span>Relationship graph + policy engine + field/row enforcement + break-glass + decision log</span></div><div class="side">The gate every request passes</div></div>
+    <div class="layer l2"><div class="lv">L2</div><div class="body"><b>Sync & replication</b><span>Durable outbox, delta sync, LAN peer replication, cloud bridge, conflict arbitration, quarantine</span></div><div class="side">Never on the interaction path</div></div>
+    <div class="layer l1"><div class="lv">L1</div><div class="body"><b>Data & identity model</b><span>FHIR-shaped resources, append-only event log, SQLite, versioned schema, tenant-scoped keys</span></div><div class="side">The only store the UI reads</div></div>
+    <div class="layer l0"><div class="lv">L0</div><div class="body"><b>Trust root</b><span>Device keys, tenant identity, license entitlement, signature verification, trusted clock</span></div><div class="side">Verified before anything starts</div></div>
+    <div class="layer cross"><div class="lv">↕</div><div class="body"><b>Cross-cutting: configuration, terminology, security primitives, versioning</b><span>Facility rules, feature flags, LOINC/SNOMED, crypto helpers — injected, not imported ad hoc</span></div><div class="side"></div></div>
+  </div>
+
+  <div class="decision callout"><strong>Non-negotiable layering rules:</strong> (1) a request cannot reach L1 data without passing L3; (2) L6 never decides what is visible — it asks L3 and renders the answer; (3) every decision produces a log entry at L7; (4) all versions (schema, policy, entitlement, protocol) are checked at L0/L2 before a node is allowed to sync.</div>
+</section>
+
+<!-- LICENSING -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">05</span><h2 style="font-size:27px;margin:0">Licensing, activation & tenant onboarding</h2></div>
+  <p class="sec-sub">Your model: an organization creates an account, receives a licence, activates it, and then any installed app lets staff sign in with credentials the facility issues. Here is how I would make that work offline and safely.</p>
+
+  <h3>The model</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Concept</th><th>Decision</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Licensee</strong></td><td>The organization (facility or group), one tenant ID per licensee</td><td>Organization-level licensing is the B2B norm; users are managed inside it. Large groups can hold several licensee records for subsidiaries/departments.</td></tr>
+        <tr><td><strong>Metric</strong></td><td>Named users + device cap, with an optional concurrent-seat add-on</td><td>Named users work offline (no server per session). True concurrent licensing conflicts with offline-first — offer it only as a "borrowed lease" for connected sites.</td></tr>
+        <tr><td><strong>Entitlement</strong></td><td>Signed token with features, seat/device limits, lease expiry, grace days</td><td>One validation call answers: subscription valid, seat free, device known, features included.</td></tr>
+        <tr><td><strong>Tenant isolation</strong></td><td>Tenant derived from authenticated session, never from client parameters; DB row-level security; tenant-scoped cache keys, indexes, object paths, logs and queues</td><td>Resource-ID-only caching is the classic cross-tenant leak. Cross-tenant tests must cover lists, filters, search, export and indirect relationships.</td></tr>
+        <tr><td><strong>Provisioning</strong></td><td>Idempotent, resumable, reversible pipeline that ends with an <code>active</code> tenant and an audit event</td><td>Never leave a half-provisioned facility. Every step has a compensating rollback.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Offline activation flow (the "human as network" pattern)</h3>
+  <div class="flow">
+    <div class="step"><b>1 · Request</b>App generates machine code (hashed stable hardware identifiers), a fresh random nonce, product/tenant/seat, and writes a signed request file.</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2 · Carry out</b>USB, QR photographed by a phone, or short code typed into a web form from any connected machine.</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3 · Sign</b>Licence server checks seat/entitlement and mints a response bound to that nonce, fingerprint, tenant and product, with short install window.</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4 · Carry in & verify</b>App verifies signature with embedded public key, checks nonce/fingerprint/version, stores encrypted.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card tight">
+      <h4>Token & format rules</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Server holds the private key (Ed25519 or P-256); client embeds only the public key.</li>
+        <li>Separate <code>exp</code> (current lease) from <code>lexp</code> (licence lifetime); effective expiry = min of both.</li>
+        <li>Claims: <code>grace</code>, <code>maxd</code>, <code>feat[]</code>, <code>fp</code>, <code>pid</code>, <code>kid</code>, schema version. Validate types strictly — a string <code>exp</code> can turn arithmetic into concatenation.</li>
+        <li>Order of operations: select key → <strong>verify signature before parsing</strong> → assert algorithm/version → validate each claim → product/device binding → time window.</li>
+        <li>Human codes: Crockford Base32 (no I/L/O/U), grouped in fives, mod-37 check symbol. The check digit is ergonomics, not security.</li>
+        <li>Store server-side only a hash of activation codes; support key rotation with two public keys live during transition.</li>
+      </ul>
+    </div>
+    <div class="card tight">
+      <h4>Device, clock & revocation</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Weighted fingerprint over stable components (disk, CPU topology, mainboard, machine UUID); ignore MAC addresses and hostnames. Allow drift via a vote threshold and periodic refresh.</li>
+        <li>Privacy: only <code>SHA-256(machineID || product)</code> leaves the machine.</li>
+        <li>Clock rollback: maintain a "last trusted time" in more than one location; treat large backward jumps as suspect; tolerate ~5 minutes of normal skew.</li>
+        <li>Never cache a denial with a future grace window — a captured denial response could otherwise be replayed.</li>
+        <li>Revocation travels out-of-band as a signed CRL; on next online sync or fresh offline response. Accept the delay honestly — it is inherent to offline.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Entitlement lifecycle — define the states now</h3>
+  <div class="flow">
+    <div class="step"><b>Active</b>Full function, banner-free.</div><div class="arrow">→</div>
+    <div class="step"><b>Grace</b>Full function + visible warning; configurable days.</div><div class="arrow">→</div>
+    <div class="step"><b>Restricted</b>Read-only + export allowed; writes blocked.</div><div class="arrow">→</div>
+    <div class="step"><b>Suspended</b>Admin screen only; data retained per policy.</div><div class="arrow">→</div>
+    <div class="step"><b>Closed</b>Deletion only after legal hold and retention checks.</div>
+  </div>
+  <div class="note callout"><strong>Clinical safety override:</strong> a lapsed licence must never hard-stop an emergency department mid-shift. The grace and restricted states must keep read access to the patient chart and allow emergency documentation, with everything logged. Define this explicitly with the facility — a licence failure is not a reason to lose patient data.</div>
+</section>
+
+<!-- AUTHZ -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">06</span><h2 style="font-size:27px;margin:0">Facility-defined permissions: the authorization layer</h2></div>
+  <p class="sec-sub">This is the requirement you emphasised most: the facility tells us its workflow — who sees what, when, and under which conditions. One engine cannot do this well. Here is the design.</p>
+
+  <h3>Two engines, one decision</h3>
+  <div class="grid2">
+    <div class="card tight">
+      <h4 style="color:var(--violet)">Engine A — Relationship graph (ReBAC)</h4>
+      <p style="margin-bottom:0">Answers <strong>"which records are in scope?"</strong> Model: <code>organization → facility → patient → encounter → diagnosis/treatment</code>, plus <code>care_team</code>, <code>managingOrganization</code> and <code>PractitionerRole</code>. A nurse sees patients on her care team at her facility; a facility director manages facility metadata <em>without</em> inheriting patient access; revocation is one tuple deletion. Use OpenFGA/SpiceDB patterns or FHIR-native tenancy.</p>
+    </div>
+    <div class="card tight">
+      <h4 style="color:var(--accent)">Engine B — Policy engine (ABAC + default deny)</h4>
+      <p style="margin-bottom:0">Answers <strong>"under what conditions, and with which fields masked?"</strong> Inputs: purpose of use, MFA state, shift/time, device, sensitivity class, consent, break-glass context. Cedar's <code>forbid</code> always overrides <code>permit</code> — the clean way to express "never show behavioural-health notes to billing, regardless of role". OPA can compile these rules into SQL filters; Casbin allows admin-editable policy rows in our own database.</p>
+    </div>
+  </div>
+
+  <div class="insight callout"><strong>Why not just RBAC:</strong> HIPAA/NIST AC-3(7) expects roles aligned to job functions, so RBAC stays — but as <em>role templates</em>, not one static role per facility. Same user, different effective permissions at site A and site B: that is a <em>domain/facility dimension</em> plus a relationship graph, not a new role name. "Role explosion" is the failure mode to avoid.</div>
+
+  <h3>How a facility defines a rule — the composition model</h3>
+  <div class="card">
+    <ol class="clean" style="margin-bottom:0">
+      <li><strong>Role template</strong> by job function (front desk, nurse, physician, pharmacist, lab scientist, coder, billing, facility admin, IT security). Named after the job, never after a person.</li>
+      <li><strong>Facility assignment</strong> — which templates apply at which site, with inheritance <code>organization → region → facility → department</code>.</li>
+      <li><strong>Explicit grants</strong> — narrow additions (e.g. this nurse may view one patient's sensitive fields).</li>
+      <li><strong>Explicit denials</strong> — always win over grants; the "forbid" boundary.</li>
+      <li><strong>Context conditions</strong> — purpose of use, time window, MFA, device trust, shift, treatment relationship.</li>
+      <li><strong>Effective permission set</strong> — computed from all five, cached with a short TTL, invalidated on care-team change, patient transfer, role assignment, consent change and shift end.</li>
+    </ol>
+  </div>
+
+  <h3>Field-level and row-level enforcement</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Concern</th><th>Approach</th><th>Critical caveat</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Row visibility</strong><br>(which patients)</td><td>Compile policy to a SQL predicate (OPA partial evaluation → <code>WHERE</code>) or ask the graph engine <code>ListObjects</code>. Enforce also in the DB with row-level security.</td><td>A compiled "deny" must return <strong>zero rows and skip the query</strong> — never fall back to a full-table select. With RLS: no policy means default deny; table owners bypass unless <code>FORCE ROW LEVEL SECURITY</code>.</td></tr>
+        <tr><td><strong>Field sensitivity</strong><br>(which attributes)</td><td>Separate relations/actions: <code>can_view_record</code> vs <code>can_view_sensitive</code>; per-field groups mapped to permissions; response-time masking as a second layer.</td><td>Response redaction alone leaks through search parameters and <code>_include</code> paths. Restrict those parameters too, or enforce before the query.</td></tr>
+        <tr><td><strong>Break-glass</strong></td><td>Justification required, scope to one patient/facility, 2–4 hour TTL, auto-expire, alert privacy team, mandatory post-review, revoke-on-risk.</td><td>Never allow standing "emergency" privilege. Alert on repeat users; chronic elevation is an audit finding.</td></tr>
+        <tr><td><strong>Minimum necessary</strong></td><td>Narrow for billing/quality/research; <strong>widen for treatment</strong>, patient disclosure and patient-authorized releases.</td><td>A policy engine that hard-blocks treatment access is itself a compliance problem. Encode the exception, not just the restriction.</td></tr>
+        <tr><td><strong>Explainability</strong></td><td>Every decision returns reason, policy ID and decision ID; write it to the append-only log; expose deny reasons to users.</td><td>Use AuthZEN's evaluation API shape so engines can be swapped without touching application code.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The offline problem nobody has solved for you</h3>
+  <div class="warn callout"><strong>Policy must work with no network.</strong> Central PDP services assume connectivity. Our workstations must evaluate permissions locally. That means: signed, versioned policy snapshots cached on each node; effective-dated rules (a rule change takes effect at a defined time, not "when the packet arrives"); an explicit <em>stale-policy</em> rule (usually: continue with last known policy for N days, log it, then fall back to a restrictive baseline); and break-glass decisions queued for review and synced when the node reconnects. This is one of the five things we reinvent — and it must be designed into L3, not bolted on later.</div>
+
+  <div class="good callout"><strong>My recommended engine choice:</strong> start with <strong>Cedar</strong> for the policy layer (default-deny, <code>forbid</code> always wins, schema-validated in CI, formally modelled, embeddable) plus an <strong>OpenFGA-style relationship graph</strong> for record scope. Keep both behind an AuthZEN-shaped interface so we can replace either without rewriting features. Use role templates stored as data in our own DB for the admin console.</div>
+</section>
+
+<!-- SECURITY UPGRADE -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">07</span><h2 style="font-size:27px;margin:0">Security recommendations, upgraded</h2></div>
+  <p class="sec-sub">Additional controls that follow from the multi-tenant, facility-configurable, offline model.</p>
+  <div class="grid2">
+    <div class="card tight">
+      <h4>Tenant & identity</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Facts used in decisions (facility, care team, role, employment status) come from IdP claims or server-written tuples — never client JSON.</li>
+        <li>OIDC/SCIM for joiner/mover/leaver; disable accounts within 24 hours; privileged IT roles separate from clinical roles.</li>
+        <li>Cross-tenant access tests as a release gate: direct ID, list, filter, search, export, indirect relationship.</li>
+      </ul>
+    </div>
+    <div class="card tight">
+      <h4>Policy lifecycle</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Validate policies against schema in CI; alert when a policy errors at runtime (an erroring <code>forbid</code> may be silently skipped).</li>
+        <li>Shadow/dry-run new rules against real records before activation — our reinvented preview feature.</li>
+        <li>Version every rule set; keep an immutable history of who changed what and when.</li>
+      </ul>
+    </div>
+    <div class="card tight">
+      <h4>Offline node hardening</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Full-disk encryption + secure boot on every workstation; auto-lock on inactivity.</li>
+        <li>Quarantine and re-verify a node after long disconnection or suspected compromise before allowing replication.</li>
+        <li>Local decision logs are signed and sync upward; a node that cannot log must not be allowed to make sensitive decisions.</li>
+      </ul>
+    </div>
+    <div class="card tight">
+      <h4>Licence as defence-in-depth only</h4>
+      <ul class="clean" style="margin-bottom:0">
+        <li>Assume a determined user can bypass a client-side licence check; the real defence is server-side abuse detection on next contact.</li>
+        <li>Revocation propagation = lease length + grace + CRL delivery; publish these numbers in the contract.</li>
+        <li>Never let a licence failure block emergency clinical documentation.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- DOS DONTS -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">08</span><h2 style="font-size:27px;margin:0">Foundation do's and don'ts</h2></div>
+  <div class="grid2">
+    <div class="dopanel do">
+      <h3>Do</h3>
+      <ul>
+        <li>Model organization → facility → patient → encounter as relationships first.</li>
+        <li>Keep role templates small and job-based; let facilities compose them with grants and denials.</li>
+        <li>Make the facility dimension explicit in every policy check.</li>
+        <li>Derive tenant from the authenticated session; scope every cache key and storage path.</li>
+        <li>Sign, version and date-stamp policy snapshots for offline evaluation.</li>
+        <li>Return a human-readable reason for every allow and deny.</li>
+        <li>Design the compensating rollback for every provisioning step.</li>
+        <li>Test the "stale policy after 30 days offline" path explicitly.</li>
+      </ul>
+    </div>
+    <div class="dopanel dont">
+      <h3>Don't</h3>
+      <ul>
+        <li>Don't build a separate deployment per facility — you will lose multi-tenant isolation forever.</li>
+        <li>Don't create a unique role for every facility's variation — that is role explosion.</li>
+        <li>Don't trust facility or care-team facts supplied by the client request.</li>
+        <li>Don't let a "deny" fall back to an unrestricted query.</li>
+        <li>Don't rely on response masking alone to protect sensitive fields.</li>
+        <li>Don't give break-glass privileges no expiry.</li>
+        <li>Don't make the licence the only thing standing between a user and PHI.</li>
+        <li>Don't let any UI layer render data it did not receive through L3.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- NEXT -->
+<section style="margin-top:54px">
+  <div style="display:flex;gap:14px;align-items:baseline"><span style="font-size:12px;font-weight:800;color:var(--accent)">09</span><h2 style="font-size:27px;margin:0">Sequencing: what to settle before build</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Decision / artifact</th><th>Why it must come first</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1</strong></td><td>Facility rule taxonomy — collect 2–3 real facilities' workflow and permission matrices</td><td>The policy model must reflect real variation; guessing it now guarantees rework.</td></tr>
+        <tr><td><strong>2</strong></td><td>FHIR-shaped data model + tenant/facility/care-team relationships</td><td>Everything in authorization and sync depends on these identifiers.</td></tr>
+        <tr><td><strong>3</strong></td><td>Authorization decision contract (AuthZEN-shaped) + engine spike</td><td>Proves field-level, row-level and offline evaluation before features depend on it.</td></tr>
+        <tr><td><strong>4</strong></td><td>Versioning scheme for schema / policy / entitlement / sync protocol</td><td>Cannot be added later once nodes are deployed with incompatible versions.</td></tr>
+        <tr><td><strong>5</strong></td><td>Licence token format and activation flow, including grace and emergency behaviour</td><td>Determines provisioning, support operation and revenue model.</td></tr>
+        <tr><td><strong>6</strong></td><td>Conflict-rule registry for clinical data types</td><td>The single most patient-safety-critical design decision.</td></tr>
+        <tr><td><strong>7</strong></td><td>Only then: product requirements and clinical feature build</td><td>Features are cheap once the foundation is correct; expensive when it is not.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="decision callout"><strong>My recommendation on pace:</strong> spend the next cycle on steps 1–4 only. A small spike with Cedar + an OpenFGA-style graph, three sample facilities' rule matrices, and one offline node reconnecting after 30 days will tell us more than months of feature specification.</div>
+</section>
+
+<footer>
+  <p>Comparative Evaluation & Foundation Blueprint · Companion to the Reconnaissance Dossier · 17 December 2026. Decisions and recommendations reflect multi-source research including NIST SP 800-53 AC-2(6)/AC-3(7), HIPAA minimum necessary, OpenFGA healthcare modelling, OPA policy filtering, Cedar semantics, AuthZEN, and offline-licensing implementations. Regulatory content is research, not legal advice — confirm with qualified counsel and the Ghana Data Protection Commission.</p>
+</footer>
+
+</div>
+</body>
+</html>

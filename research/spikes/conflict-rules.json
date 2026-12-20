@@ -1,0 +1,106 @@
+{
+  "_comment": "Conflict-rule registry. One rule per clinical data TYPE, not per field edit. Three distinct mechanisms are intentionally separate: (1) transport conflict - two writes to same field from two replicas; (2) reconciliation - two sources disagree about a clinical fact; (3) amendment - a finalized entry is later corrected. Every rule names its mechanism, authority and failure behaviour. This is the patient-safety-critical registry from the blueprint.",
+  "principles": [
+    "Never use wall-clock last-write-wins for safety-relevant fields.",
+    "Forbidden operations: silent overwrite, hard delete of a finalized entry, automatic re-instatement of a removed allergy/medication.",
+    "Every post-finalization change carries a category (corrected/amended/appended/entered-in-error), reason, author, date and a retained readable original.",
+    "When a rule cannot decide, it MUST abstain to a human review queue - never guess.",
+    "Source authority is per-field and configurable by the facility, not global.",
+    "Reconcile by terminology (LOINC/RxNorm/SNOMED/UCUM), never by display string."
+  ],
+  "mechanisms": {
+    "transport_conflict": "Two replicas wrote the same field while partitioned. Resolve at sync using versionId + rule.",
+    "reconciliation": "Two sources disagree about a fact. Human review with side-by-side candidates; no automatic winner for safety fields.",
+    "amendment": "A finalized entry is wrong/incomplete. Status change + retained original + provenance (FHIR ObservationStatus / v2 table 0085)."
+  },
+  "amendment_categories": {
+    "corrected": "Fix an error in a result (FHIR 'corrected'; v2 status C). Original retained and flagged.",
+    "amended": "Add/update information after final (FHIR 'amended'; v2 status A). Superset of corrected.",
+    "appended": "Add content without changing original values (v2 status B; DiagnosticReport 'appended').",
+    "entered_in_error": "Record should never have existed (FHIR 'entered-in-error'; v2 D/W). Retained but excluded from clinical views.",
+    "addendum": "New information not available at time of original note; supplements without changing it.",
+    "delayed_entry": "Documentation for something omitted entirely; original note never existed."
+  },
+  "rules": [
+    {
+      "id": "R-ALLERGY", "type": "allergy", "mechanism": "transport_conflict",
+      "strategy": "add_wins_or_review", "authority": "source_relative",
+      "reason": "A concurrent add/remove on an allergy must default to safety: additions win; a removal requires evidence and, if contested, human review. A peer-reviewed study found 65.5% of penicillin-allergy re-additions after negative challenge were inappropriate.",
+      "on_add_vs_remove": "addition_wins", "on_remove_vs_remove": "dedupe_by_code_then_review",
+      "on_value_conflict": "multi_value_register_hold_for_review",
+      "reconcile_by": "SNOMED/ATC/rxnorm substance code - never display string",
+      "never": ["automatic_reinstatement", "silent_overwrite", "last_write_wins_on_reaction_severity"],
+      "reviewRole": "clinician"
+    },
+    {
+      "id": "R-MEDICATION", "type": "medication_order", "mechanism": "transport_conflict",
+      "strategy": "state_machine_plus_field_merge", "authority": "prescriber_for_intent_pharmacy_for_dispense",
+      "reason": "Start/stop/hold is a state machine, not a set. A stale 'active' from an offline device must not resurrect a stopped drug. Dose field edits may merge; status transitions need an explicit, ordered rule.",
+      "statusRank": {"stopped": 3, "held": 2, "active": 1},
+      "on_status_conflict": "highest_rank_wins_but_flag",
+      "on_dose_conflict": "hold_for_review",
+      "never": ["stale_active_resurrects_stopped", "automatic_resume"],
+      "reviewRole": "pharmacist"
+    },
+    {
+      "id": "R-LAB_RESULT", "type": "lab_result", "mechanism": "amendment",
+      "strategy": "immutable_value_plus_status", "authority": "lab_system",
+      "reason": "Do not CRDT-merge a measured value. The lab owns the value; the EHR owns display. Corrections arrive as a new message with status C/A/B and the original is retained. Refuse status regression (preliminary must not overwrite final; final must not overwrite corrected).",
+      "statusPrecedence": {"preliminary": 1, "final": 2, "amended": 3, "corrected": 4},
+      "on_newer_message": "accept_if_status_rank_not_lower_else_flag",
+      "identityKey": ["OBR-2", "OBR-3", "OBR-4", "OBR-7", "OBX-21"],
+      "retainOriginal": true, "notifyClinicianOnCorrection": true,
+      "never": ["merge_values", "silent_replace_without_flag", "status_regression"]
+    },
+    {
+      "id": "R-DEMOGRAPHICS", "type": "patient_identity", "mechanism": "transport_conflict",
+      "strategy": "field_lww_server_receipt_time_plus_mpi", "authority": "registration_and_mpi",
+      "reason": "Device clocks are unreliable; use server receipt time or logical version. Offline-created records are provisional until matched. Identifier collisions with disagreeing values must raise an error, not be silently accepted.",
+      "clock": "server_receipt_time", "offline_created": "provisional",
+      "duplicateStrategy": "match_then_review_then_merge_with_reversible_link",
+      "mergeLinks": {"source": "replaced-by + active=false", "target": "replaces"},
+      "never": ["hard_delete_duplicate", "automatic_merge_in_middle_confidence_band", "device_timestamp_as_authority"],
+      "reviewRole": "records_clerk"
+    },
+    {
+      "id": "R-CLINICAL_NOTE", "type": "clinical_note", "mechanism": "amendment",
+      "strategy": "append_only_addenda_or_sequence_crdt", "authority": "author_of_entry",
+      "reason": "Documentation rules require original content readable and unobliterated. Never silently rewrite a finalized note; categorize every change.",
+      "on_concurrent_edit": "append_addendum_or_sequence_crdt_merge",
+      "never": ["silent_rewrite", "delete_original"],
+      "reviewRole": "none_append_only"
+    },
+    {
+      "id": "R-VITALS", "type": "vital_sign", "mechanism": "transport_conflict",
+      "strategy": "append_all_measurements", "authority": "device_with_time_sync",
+      "reason": "Two readings are two observations, not a conflict. Keep both with timestamps and source device; display latest by clinical convention. Requires NTP/PTP time sync on the LAN.",
+      "on_concurrent_write": "keep_both", "never": ["collapse_to_one", "overwrite"]
+    },
+    {
+      "id": "R-ORDER", "type": "order", "mechanism": "transport_conflict",
+      "strategy": "version_check_412_to_review", "authority": "ordering_clinician",
+      "reason": "FHIR optimistic locking: client sends meta.versionId via If-Match; server rejects stale write with 412. Outbox replay must carry the version read; a 412 goes to review, never blind retry.",
+      "on_stale_write": "http_412_to_review_queue", "never": ["retry_without_version", "silent_overwrite"]
+    },
+    {
+      "id": "R-INVENTORY", "type": "stock_level", "mechanism": "transport_conflict",
+      "strategy": "server_authoritative_ledger", "authority": "pharmacy_ledger",
+      "reason": "Non-negative stock is a business invariant that CRDTs cannot enforce (two decrements can merge below zero). Keep an append-only transaction ledger and compute balance server-side.",
+      "on_concurrent_decrement": "ledger_append_then_recompute", "never": ["pn_counter_merge", "negative_balance"]
+    },
+    {
+      "id": "R-BILLING", "type": "claim_charge", "mechanism": "transport_conflict",
+      "strategy": "server_authoritative_idempotent", "authority": "billing_ledger",
+      "reason": "Duplicate charges from replay are the failure mode. Use idempotency keys and server-side dedupe; never trust a client-side total.",
+      "on_replay": "dedupe_by_idempotency_key", "never": ["duplicate_charge", "client_total_as_authority"]
+    },
+    {
+      "id": "R-ADT", "type": "encounter_status", "mechanism": "transport_conflict",
+      "strategy": "state_machine_monotonic", "authority": "admissions",
+      "reason": "Admit → discharge is a state machine; a stale 'admitted' must not reopen a discharged encounter.",
+      "statusRank": {"discharged": 3, "inpatient": 2, "admitted": 1},
+      "on_status_conflict": "highest_rank_wins_but_flag",
+      "never": ["discharge_reversed_by_offline_node"]
+    }
+  ]
+}

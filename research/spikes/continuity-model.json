@@ -1,0 +1,69 @@
+{
+  "_comment": "Clinical Continuity & Entitlement Model. Governing rule: a commercial control may never remove clinical capability. License expiry, certificate expiry and subscription lapse produce a visible warning and a fully usable clinical mode - never a lockout. Grounded in real incidents (Philips Eleva certificate expiry RA-73751; VIDAS PC DB2 trial-licence expiry FCA #5736) and SaMD risk-management practice.",
+  "governing_principle": "Availability of the clinical record is a safety requirement. Every control that could remove availability must degrade to a warning plus continued safe mode - never a hard stop on care.",
+  "separation_of_controls": {
+    "entitlement": "Commercial state of the organization account. Affects commercial capabilities ONLY. Must never terminate a session or remove clinical function.",
+    "session_privacy": "Screen shielding after short idle. Fast re-entry. Never destroys in-flight work. Not the same as session termination.",
+    "session_termination": "Server-side token invalidation. Only on explicit sign-out, shift end, or confirmed security incident - never automatically on entitlement state, never mid-procedure.",
+    "emergency_access": "Required control (HIPAA 164.312(a)(2)(ii)). Always available in every entitlement state. Tested against every timeout and lockout setting."
+  },
+  "entitlement_states": {
+    "ACTIVE": {
+      "clinical": "full", "commercial": "full", "banner": false,
+      "note": "Normal operation."
+    },
+    "GRACE": {
+      "clinical": "full", "commercial": "full", "banner": true,
+      "note": "Lease expired, within grace days. Non-blocking banner to all users; notice to admin and billing."
+    },
+    "EXPIRED_CONTINUITY": {
+      "clinical": "full", "commercial": "degraded", "banner": true,
+      "note": "THE CRITICAL STATE. Care continues exactly as normal. Only non-clinical/commercial capabilities are withheld. Every session logs an 'expired-but-in-use' audit event."
+    },
+    "REGULATORY_SAFE_MODE": {
+      "clinical": "safe_minimum_plus_emergency", "commercial": "none", "banner": true,
+      "note": "Recall or safety notice. Minimal mode guaranteeing patient safety, entered on a warning signal and maintained until corrective action (ANSM failsafe pattern). Never a blank screen."
+    }
+  },
+  "guaranteed_in_every_state": [
+    "view_patient_chart", "document_clinical_notes", "place_and_administer_orders",
+    "view_and_record_results", "record_vitals", "allergy_checks", "medication_administration",
+    "break_glass_emergency_access", "local_offline_sync", "audit_logging",
+    "data_export_of_own_records", "patient_search_by_identifier"
+  ],
+  "degradable_commercial_only": [
+    "activate_new_licensed_modules", "vendor_hosted_analytics", "premium_support_sla",
+    "multi_site_cloud_expansion", "third_party_marketplace_apps"
+  ],
+  "prohibited_always": [
+    "auto_logout_on_entitlement_change",
+    "lock_user_out_on_subscription_expiry",
+    "delete_or_encrypt_away_patient_data_on_expiry",
+    "discard_unsaved_clinical_work_on_timeout",
+    "terminate_session_mid_procedure",
+    "disable_break_glass_in_any_state",
+    "require_internet_for_license_validation"
+  ],
+  "warning_policy": {
+    "lead_time_days": [30, 14, 7, 1],
+    "audiences": ["clinical_staff", "facility_admin", "billing_contact"],
+    "banner": "persistent, non-blocking, dismissible for 1 hour then returns; never covers clinical controls",
+    "audit_state": "expired_but_in_use",
+    "escalation": "notify admin and billing; never notify by removing access"
+  },
+  "session_policy": {
+    "screen_shield_idle_seconds": 90,
+    "shield_behaviour": "obscure content, preserve all in-flight work, no credential loss",
+    "reentry": "badge_tap_or_biometric_or_short_pin; target median <=5s, p95 <=10s",
+    "forced_termination": "never_during_active_clinical_workflow",
+    "termination_allowed_when": ["explicit_user_signout", "shift_end_boundary", "confirmed_security_incident_with_break_glass_path"],
+    "max_session_lifetime": "reverify_at_shift_boundary_state_preserving_not_terminating",
+    "definition_of_inactivity": "no user input; a background refresh or moving mouse in a pocket is not presence",
+    "workaround_signal": "shared_credentials_or_mouse_jigglers_mean_the_policy_is_wrong_not_the_staff"
+  },
+  "time_bounded_artifacts": [
+    "organization_license", "software_signing_certificate", "tls_certificate",
+    "database_license", "api_tokens", "cloud_entitlement", "device_certificates"
+  ],
+  "artifact_register": "every time-bounded artifact tracked with expiry date, named owner, renewal procedure, and tested continuity plan"
+}

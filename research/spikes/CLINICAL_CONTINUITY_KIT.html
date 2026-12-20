@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical Continuity & Readiness Verdict</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;--line:#e0e6ec;--line2:#eef2f5;--accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;--violet:#5943a5;--violet-soft:#f0ecfa;--crimson:#a12a42;--crimson-soft:#fbeaf0;--green:#17714e;--green-soft:#e6f4ed;--gold:#936a12;--gold-soft:#fbf3df}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:1.65}
+  .wrap{max-width:1140px;margin:0 auto;padding:30px 34px 90px}
+  .cover{background:linear-gradient(135deg,#101d33,#17456e 55%,#0e7280);color:#fff;border-radius:20px;padding:44px 46px 38px}
+  .cover h1{font-size:32px;margin:12px 0 10px;line-height:1.16}
+  .cover p{opacity:.94;max-width:790px}
+  .tag{display:inline-block;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:100px;font-size:11.5px;margin:3px 5px 0 0;font-weight:600}
+  section{margin-top:46px}h2{font-size:24px;margin:0 0 6px}h3{font-size:16px;margin:24px 0 10px}h4{font-size:13px;margin:15px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+  p{margin:0 0 12px}.sub{color:var(--ink2);margin-bottom:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 23px;margin-bottom:15px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05)}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:14px 18px;margin:14px 0}
+  .d{background:var(--accent-soft);border-color:var(--accent)}.g{background:var(--green-soft);border-color:var(--green)}.w{background:var(--crimson-soft);border-color:var(--crimson)}.n{background:#fbf4e4;border-color:var(--gold)}.i{background:var(--violet-soft);border-color:var(--violet)}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-family:"SFMono-Regular",Consolas,monospace;font-size:.9em}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:12.7px}
+  th{background:#f1f4f7;text-align:left;padding:10px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+  td{padding:10px 12px;border-top:1px solid var(--line2);vertical-align:top}
+  ul{margin:8px 0 12px;padding-left:20px}li{margin-bottom:6px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10.5px;font-weight:750;text-transform:uppercase;background:var(--green-soft);color:var(--green)}
+  .yes{color:var(--green);font-weight:700}.no{color:var(--crimson);font-weight:700}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:20px;color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700">Your requirement · implemented & verified</div>
+  <h1>Clinical Continuity — Never Log the Clinician Out</h1>
+  <p>A license, subscription or certificate expiry must never end a clinical session, lock a user out, delete data, or discard work in progress. This is now a tested invariant of the foundation — and it is a genuine market differentiator.</p>
+  <div><span class="tag">27 vectors · all passing</span><span class="tag">4 entitlement states</span><span class="tag">Real incident evidence</span><span class="tag">Readiness verdict included</span><span class="tag">17 Dec 2026</span></div>
+</header>
+
+<section>
+  <h2>1 · You were right — and the evidence is stronger than expected</h2>
+  <p class="sub">This is not just a design preference. Real systems have caused real harm by refusing to open when a commercial control expired.</p>
+  <div class="grid2">
+    <div class="card"><h4>Philips MobileDiagnost wDR — Health Canada recall RA-73751</h4><p style="margin-bottom:0">Six software certificates protecting user login expired on 14 May 2023. After that, if the system was logged out or rebooted, users <strong>could not log in</strong>. The system was "rendered non-usable." A Type II recall followed. A certificate, not even a license — the same failure class.</p></div>
+    <div class="card"><h4>bioMérieux VIDAS PC — FCA #5736</h4><p style="margin-bottom:0">A security patch converted a permanent DB2 license into a 90-day trial. After 90 days, the database kept running but <strong>blocked access to the VIDAS software on restart</strong>. Risk assessed as "delay of result &gt;1 hour"; a field corrective action was required.</p></div>
+  </div>
+  <div class="d callout"><strong>The published SaMD position says it directly:</strong> "Having a stubborn SaMD refusing to open when the license expires can be a hazardous situation in some clinical contexts. Then it will be preferable to display a warning to let the user continue to use the SaMD anyway. Patient safety is one thing, legal matters are another." We are building exactly that.</div>
+</section>
+
+<section>
+  <h2>2 · The refinement: separate four controls that are usually entangled</h2>
+  <p class="sub">Your instruction is honoured fully, but "never log out" needs a precise technical definition so we don't weaken security by accident.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Control</th><th>Job</th><th>Our behaviour</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Entitlement</strong></td><td>Commercial state of the organization account</td><td>Affects commercial capabilities <em>only</em>. Never ends a session, never removes a clinical function.</td></tr>
+      <tr><td><strong>Screen privacy</strong></td><td>Stop shoulder-surfing at an unattended workstation</td><td>Obscure the screen after short idle. <span class="yes">Never discard in-flight work.</span> Fast badge/biometric/PIN re-entry (target ≤5 s).</td></tr>
+      <tr><td><strong>Session termination</strong></td><td>Server-side token invalidation</td><td>Only on explicit sign-out, shift boundary, or a confirmed security incident <em>with a break-glass path</em>. Never automatic, never mid-procedure.</td></tr>
+      <tr><td><strong>Emergency access</strong></td><td>Required HIPAA control (164.312(a)(2)(ii))</td><td>Available in <strong>every</strong> entitlement state. Tested against every timeout and lockout setting.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="n callout"><strong>Why the distinction matters:</strong> HIPAA automatic logoff is <em>addressable</em> (implement it or document an equivalent), while emergency access and unique user IDs are <em>required</em>. A timeout that locks a clinician out mid-code trades a required control for an addressable one. We refuse that trade. And a screen shield is not a logout — the underlying session and all work survive it.</div>
+</section>
+
+<section>
+  <h2>3 · The entitlement model — four states, care never stops</h2>
+  <div class="tw"><table>
+    <thead><tr><th>State</th><th>Clinical functions</th><th>Commercial functions</th><th>Banner</th></tr></thead>
+    <tbody>
+      <tr><td><strong>ACTIVE</strong></td><td>Full</td><td>Full</td><td>No</td></tr>
+      <tr><td><strong>GRACE</strong></td><td>Full</td><td>Full</td><td>Non-blocking notice to staff + admin + billing</td></tr>
+      <tr><td><strong>EXPIRED_CONTINUITY</strong></td><td class="yes">FULL — identical to ACTIVE</td><td class="no">Degraded only</td><td>Persistent, dismissible for 1 hour, never covers clinical controls</td></tr>
+      <tr><td><strong>REGULATORY_SAFE_MODE</strong></td><td>Safe minimum + emergency</td><td>None</td><td>Recall/safety notice with acknowledgment</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h4>Guaranteed in every state</h4><p style="margin-bottom:0">View chart · document notes · place/administer orders · results · vitals · allergy checks · medication administration · break-glass · local offline sync · audit logging · export of own records · patient search.</p></div>
+    <div class="card"><h4>May degrade on expiry</h4><p style="margin-bottom:0">Activating new licensed modules · vendor-hosted analytics · premium support SLA · multi-site cloud expansion · third-party marketplace apps. <strong>Nothing a clinician needs to treat a patient is on this list.</strong></p></div>
+  </div>
+  <div class="w callout"><strong>Hard invariants (prohibited in code):</strong> auto-logout on entitlement change · lockout on subscription expiry · delete or encrypt away patient data on expiry · discard unsaved work on timeout · terminate session mid-procedure · disable break-glass in any state · require internet for license validation. Every one is asserted by the spike.</div>
+</section>
+
+<section>
+  <h2>4 · The spike — 27/27 passing</h2>
+  <p class="sub">Run <code>python continuity_spike.py</code>. It proves the state machine, the session controller, and all seven invariants.</p>
+  <div class="g callout"><strong>Three failures the vectors caught before they reached design:</strong> (1) recording vitals was accidentally excluded from regulatory safe mode — fixed; (2) a session vector expected no banner in safe mode, but the correct behaviour is banner + continue — fixed in the test; (3) the data-deletion invariant was checking the wrong string, so it passed vacuously — fixed. This is the same discipline that caught the medication and demographics bugs in the conflict spike.</div>
+  <div class="card"><h4>The audit state that makes this defensible</h4><p style="margin-bottom:0">When the license has expired but care continues, every session writes an <code>expired_but_in_use</code> audit event with the entitlement state and capability. The vendor can see continued use; the facility keeps full care; the regulator sees a reasoned, documented safety decision — not an unlicensed free-for-all. This is how we make the differentiator commercially and legally sustainable.</p></div>
+</section>
+
+<section>
+  <h2>5 · Readiness verdict — my call as lead</h2>
+  <div class="g callout" style="font-size:15.5px"><strong>Verdict: research is complete. We are ready to move on.</strong> Six deep research threads and four runnable spikes now cover the market, Ghana's regulatory reality, the layered architecture, authorization, conflict arbitration and clinical continuity. Continuing to dig further has diminishing returns — the remaining unknowns are decisions only <em>you and real facilities</em> can make, not things more web research will answer.</div>
+  <div class="grid2">
+    <div class="card"><h4 style="color:var(--green)">Ready — specified and tested</h4><ul style="margin-bottom:0">
+      <li>Feature scope and critical/core/later cut line</li>
+      <li>8-layer foundation and versioning scheme</li>
+      <li>Authorization: 18/18 vectors green</li>
+      <li>Conflict arbitration: 15/15 vectors green</li>
+      <li>Clinical continuity: 27/27 vectors green</li>
+      <li>Offline sync model, licensing design, device integration approach</li>
+    </ul></div>
+    <div class="card"><h4 style="color:var(--gold)">Not research — needs your decision</h4><ul style="margin-bottom:0">
+      <li>Target platform(s) for first release (Windows? Android? both?)</li>
+      <li>Premium UI/UX visual direction and branding</li>
+      <li>Access to 2–3 real facilities for rule intake</li>
+      <li>Deployment model per facility (single site vs group)</li>
+      <li>Build order for the first usable release</li>
+      <li>Licensing commercial terms (named users, device caps, grace days)</li>
+    </ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>6 · Next phase — what I propose</h2>
+  <div class="d callout"><strong>Proposal:</strong> move into the pre-build decision phase. Two workstreams in parallel — (1) a <strong>decision dossier</strong> resolving the six open items above, with a recommended default for each so nothing stalls; and (2) a <strong>premium UI/UX direction</strong>: design system, visual language, offline-first interaction patterns, and a clickable prototype of the highest-risk screens (chart view, medication administration, break-glass, sync status, expiry banner). We do not write production clinical code until the decision dossier is signed off.</div>
+</section>
+
+<section>
+  <h2>7 · Artifacts in the spike suite</h2>
+  <div class="tw"><table>
+    <thead><tr><th>File</th><th>Purpose</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><code>continuity-model.json</code> / <code>continuity_spike.py</code></td><td>Entitlement + session state machine and 27 vectors</td><td><span class="pill">27/27 pass</span></td></tr>
+      <tr><td><code>conflict-rules.json</code> / <code>conflict_spike.py</code></td><td>10 clinical data types, 3 mechanisms, 15 vectors</td><td><span class="pill">15/15 pass</span></td></tr>
+      <tr><td><code>authz-model.fga</code> / <code>policies.cedar</code> / <code>pdp_spike.py</code></td><td>Two-engine authorization, 18 vectors</td><td><span class="pill">18/18 pass</span></td></tr>
+      <tr><td><code>decision-contract.json</code> / <code>test-cases.json</code></td><td>Shared AuthZEN-shaped contract and fixtures</td><td><span class="pill">valid</span></td></tr>
+      <tr><td><code>CLINICAL_CONTINUITY_KIT.html</code>, <code>CONFLICT_REGISTRY_KIT.html</code>, <code>SPIKE_EXECUTION_KIT.html</code></td><td>Decision documentation</td><td><span class="pill">current</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+</body>
+</html>

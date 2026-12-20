@@ -1,0 +1,37 @@
+{
+  "_comment": "Spike test vectors. expectedDecision + expectedPolicyId are asserted by the harness. Covers role templates, facility domain, care team, field sensitivity, break-glass TTL, stale policy offline, tenant isolation. 'search' cases assert the returned visible-record set.",
+  "users": {
+    "u-nurse-a": {"roleTemplate": "nurse", "facility": "fac-a", "org": "org-1", "active": true, "careTeam": ["p-102", "p-118"]},
+    "u-doc-a": {"roleTemplate": "physician", "facility": "fac-a", "org": "org-1", "active": true, "careTeam": ["p-102"]},
+    "u-billing": {"roleTemplate": "biller", "facility": "fac-a", "org": "org-1", "active": true, "careTeam": []},
+    "u-director": {"roleTemplate": "facility_director", "facility": "fac-a", "org": "org-1", "active": true, "careTeam": [], "directorOf": "fac-a"},
+    "u-nurse-b": {"roleTemplate": "nurse", "facility": "fac-b", "org": "org-1", "active": true, "careTeam": []},
+    "u-other-org": {"roleTemplate": "physician", "facility": "fac-b", "org": "org-1", "active": true, "careTeam": []}
+  },
+  "patients": {
+    "p-102": {"facility": "fac-a", "org": "org-1", "sensitivity": "normal", "careTeam": ["u-nurse-a", "u-doc-a"], "primaryProvider": "u-doc-a"},
+    "p-118": {"facility": "fac-a", "org": "org-1", "sensitivity": "behavioral_health", "careTeam": ["u-nurse-a"], "primaryProvider": "u-doc-a"},
+    "p-204": {"facility": "fac-b", "org": "org-1", "sensitivity": "normal", "careTeam": [], "primaryProvider": "u-doc-a"},
+    "p-301": {"facility": "fac-c", "org": "org-2", "sensitivity": "normal", "careTeam": ["u-nurse-b"], "primaryProvider": "u-other-org"}
+  },
+  "cases": [
+    {"id": "TC01", "name": "Nurse views own care-team chart (treatment)", "user": "u-nurse-a", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true}, "expectedDecision": true, "expectedPolicyId": "perm-treatment-record"},
+    {"id": "TC02", "name": "Cross-facility denied even in same org", "user": "u-nurse-a", "action": "viewRecord", "patient": "p-204", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "forbid-facility-mismatch"},
+    {"id": "TC03", "name": "Billing denied behavioral-health sensitive field", "user": "u-billing", "action": "viewSensitive", "patient": "p-118", "ctx": {"purposeOfUse": "billing", "trustedDevice": true, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "forbid-billing-behavioral"},
+    {"id": "TC04", "name": "Billing allowed to view normal record for coding", "user": "u-billing", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "billing", "trustedDevice": true, "mfa": true}, "expectedDecision": true, "expectedPolicyId": "perm-billing-record"},
+    {"id": "TC05", "name": "Cross-facility denied even in same org", "user": "u-nurse-b", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "forbid-facility-mismatch"},
+    {"id": "TC06", "name": "Cross-tenant denied", "user": "u-doc-a", "action": "viewRecord", "patient": "p-301", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "forbid-cross-tenant"},
+    {"id": "TC07", "name": "Facility director sees metadata but not patient chart", "user": "u-director", "action": "viewFacilityMetadata", "patient": null, "facility": "fac-a", "ctx": {"purposeOfUse": "administration", "trustedDevice": true, "mfa": true}, "expectedDecision": true, "expectedPolicyId": "perm-facility-metadata"},
+    {"id": "TC08", "name": "Facility director cannot open patient chart", "user": "u-director", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "administration", "trustedDevice": true, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "implicit-deny"},
+    {"id": "TC09", "name": "Untrusted device denied", "user": "u-doc-a", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": false, "mfa": true}, "expectedDecision": false, "expectedPolicyId": "forbid-untrusted-device"},
+    {"id": "TC10", "name": "Sensitive field needs MFA", "user": "u-doc-a", "action": "viewSensitive", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": false}, "expectedDecision": false, "expectedPolicyId": "forbid-sensitive-no-mfa"},
+    {"id": "TC11", "name": "Break-glass valid: scoped, unexpired, MFA", "user": "u-nurse-b", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "emergency", "trustedDevice": true, "mfa": true, "breakGlass": {"active": true, "resourceId": "p-102", "expiresAt": 1765952400, "mfaVerified": true, "reason": "cardiac arrest, covering nurse"}}, "now": 1765948800, "expectedDecision": true, "expectedPolicyId": "perm-emergency-breakglass"},
+    {"id": "TC12", "name": "Break-glass expired denied", "user": "u-nurse-b", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "emergency", "trustedDevice": true, "mfa": true, "breakGlass": {"active": true, "resourceId": "p-102", "expiresAt": 1765948800, "mfaVerified": true, "reason": "test"}}, "now": 1765948900, "expectedDecision": false, "expectedPolicyId": "forbid-facility-mismatch"},
+    {"id": "TC13", "name": "Break-glass scoped to different patient denied", "user": "u-nurse-b", "action": "viewRecord", "patient": "p-118", "ctx": {"purposeOfUse": "emergency", "trustedDevice": true, "mfa": true, "breakGlass": {"active": true, "resourceId": "p-102", "expiresAt": 1765952400, "mfaVerified": true, "reason": "test"}}, "now": 1765948800, "expectedDecision": false, "expectedPolicyId": "forbid-facility-mismatch"},
+    {"id": "TC14", "name": "Stale policy after 30 days offline: emergency permitted", "user": "u-nurse-a", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "emergency", "trustedDevice": true, "mfa": true, "stalePolicy": true, "staleDays": 30}, "expectedDecision": true, "expectedPolicyId": "stale-fallback-emergency"},
+    {"id": "TC15", "name": "Stale policy after 30 days offline: routine treatment denied", "user": "u-nurse-a", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true, "stalePolicy": true, "staleDays": 30}, "expectedDecision": false, "expectedPolicyId": "forbid-expired-policy"},
+    {"id": "TC16", "name": "Inactive user denied", "user": "u-nurse-a", "action": "viewRecord", "patient": "p-102", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true, "inactive": true}, "expectedDecision": false, "expectedPolicyId": "forbid-inactive-user"},
+    {"id": "TC17", "name": "Resource search returns only in-scope records", "kind": "search", "user": "u-nurse-a", "action": "viewRecord", "ctx": {"purposeOfUse": "treatment", "trustedDevice": true, "mfa": true}, "expectedResults": ["p-102", "p-118"]},
+    {"id": "TC18", "name": "Resource search for billing returns zero behavioral-health", "kind": "search", "user": "u-billing", "action": "viewRecord", "ctx": {"purposeOfUse": "billing", "trustedDevice": true, "mfa": true}, "expectedResults": ["p-102"]}
+  ]
+}

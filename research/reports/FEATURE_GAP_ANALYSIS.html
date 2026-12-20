@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klonn — Definitive Feature Gap Analysis</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--surface:#fff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;
+    --line:#e0e6ec;--line2:#eef2f5;--accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;
+    --violet:#5943a5;--violet-soft:#f0ecfa;--crimson:#a12a42;--crimson-soft:#fbeaf0;
+    --green:#17714e;--green-soft:#e6f4ed;--gold:#936a12;--gold-soft:#fbf3df;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:38px;padding:0 38px 90px}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 8px 40px 0;border-right:1px solid var(--line)}
+  .toc .brand{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .toc .ver{font-size:11px;color:var(--ink3);margin-bottom:24px}
+  .toc a{display:block;padding:7px 12px;margin:1px 0;border-radius:8px;color:var(--ink2);font-size:13px;line-height:1.35;border-left:2px solid transparent}
+  .toc a:hover{background:var(--surface);color:var(--accent);text-decoration:none}
+  .toc .grp{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:700;margin:20px 12px 7px}
+  main{min-width:0;padding-top:30px}
+  .cover{background:linear-gradient(135deg,#111f3a 0%,#17456e 52%,#0e7280 100%);color:#fff;border-radius:20px;padding:48px 50px 42px;position:relative;overflow:hidden}
+  .cover:after{content:"";position:absolute;right:-70px;top:-100px;width:440px;height:440px;border-radius:50%;background:rgba(255,255,255,.055)}
+  .eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;opacity:.82;font-weight:700}
+  .cover h1{font-size:37px;line-height:1.16;margin:14px 0 12px;letter-spacing:-.02em;max-width:820px;font-weight:760}
+  .cover p.lede{font-size:16px;opacity:.92;max-width:800px;margin:0 0 24px;line-height:1.6}
+  .metarow{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+  .metarow span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:6px 13px;border-radius:100px;font-size:12px;font-weight:600}
+  section{margin-top:54px;scroll-margin-top:18px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-num{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.1em;padding-top:5px}
+  h2{font-size:27px;letter-spacing:-.02em;margin:0;font-weight:740;line-height:1.25}
+  .sec-sub{color:var(--ink2);margin:6px 0 24px;max-width:980px;font-size:14.5px}
+  h3{font-size:17px;margin:30px 0 10px;font-weight:700;letter-spacing:-.01em}
+  p{margin:0 0 13px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 25px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:1050px){.grid2,.grid3{grid-template-columns:1fr}.cover{padding:34px 26px}.cover h1{font-size:30px}.wrap{grid-template-columns:1fr}nav.toc{display:none}}
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .decision{border-color:var(--accent);background:var(--accent-soft)}.decision strong{color:var(--accent)}
+  .warn{border-color:var(--crimson);background:var(--crimson-soft)}.warn strong{color:var(--crimson)}
+  .note{border-color:var(--gold);background:#fbf4e4}.note strong{color:var(--gold)}
+  .insight{border-color:var(--violet);background:var(--violet-soft)}.insight strong{color:var(--violet)}
+  .good{border-color:var(--green);background:var(--green-soft)}.good strong{color:var(--green)}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:14px 0 20px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:840px}
+  th{text-align:left;background:#f1f4f7;font-weight:700;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+  .badge{display:inline-block;font-size:9.5px;font-weight:780;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:100px;white-space:nowrap}
+  .b-built{background:var(--green-soft);color:var(--green)}
+  .b-partial{background:var(--gold-soft);color:var(--gold)}
+  .b-sim{background:var(--violet-soft);color:var(--violet)}
+  .b-missing{background:var(--crimson-soft);color:var(--crimson)}
+  .p0{color:var(--crimson);font-weight:800}.p1{color:var(--gold);font-weight:800}.p2{color:var(--accent);font-weight:700}
+  ul.clean,ol.clean{margin:8px 0 14px;padding-left:20px}
+  ul.clean li,ol.clean li{margin-bottom:6px}
+  .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 6px}
+  .kpi div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .kpi b{display:block;font-size:28px;line-height:1.1;letter-spacing:-.03em}
+  .kpi span{font-size:11.5px;color:var(--ink2)}
+  .phase{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;margin-bottom:12px}
+  .phase b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  .phase h4{margin:6px 0 8px;font-size:15px}
+  .phase ul{margin:6px 0 0;padding-left:19px;font-size:13px;color:var(--ink2)}
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <div class="brand">Klonn · Tovo Labs</div>
+  <div class="ver">Feature gap analysis · 19 Dec 2026</div>
+  <a href="#verdict">01 · Verdict</a>
+  <a href="#method">02 · Evidence base</a>
+  <a href="#inventory">03 · Feature inventory</a>
+  <a href="#wrong">04 · What others do wrong</a>
+  <a href="#innovate">05 · What nobody has</a>
+  <a href="#scorecard">06 · Honest scorecard</a>
+  <a href="#roadmap">07 · Full-build roadmap</a>
+  <a href="#done">08 · Definition of done</a>
+  <a href="#sources">09 · Sources</a>
+</nav>
+<main>
+
+<div class="cover">
+  <div class="eyebrow">Tovo Labs · Strategic engineering document</div>
+  <h1>Definitive Feature Gap Analysis: from a foundation to a complete hospital system</h1>
+  <p class="lede">A blunt audit of what Klonn actually contains today against the real capability sets of Ghana's LHIMS/LIMS landscape and the leading global EMR, LIS and hospital platforms — and the full-build plan that follows from it.</p>
+  <div class="metarow"><span>150+ capabilities audited</span><span>16 domains</span><span>6 reference platforms</span><span>Decision: deepen, do not discard</span></div>
+</div>
+
+<section id="verdict">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Verdict: the current build is a foundation, not a system</h2></div>
+  <p class="sec-sub">This is the correction to how the build has been described up to now. The criticism is valid and the gaps are enumerated below rather than hand-waved.</p>
+
+  <div class="callout warn"><strong>Blunt assessment.</strong> After Phase Zero and the first Phase 1 slice, Klonn implements roughly two fifths of the target capability set. It has real strengths — a versioned local database, safety-first authorization, an advisory conflict arbiter, user management, durable audit, continuity settings, and now a genuine clinical record with vitals, notes, problems, documents, consent, appointments and queues. Most screens are no longer static demonstrations, but the specimen lifecycle, formulary and stock, real sync transport, FHIR/HL7/DHIS2 interfaces, reporting engine, device integration and care-plan/CPOE depth are still missing. It is a serious foundation, not yet a marketable complete hospital system.</div>
+
+  <div class="kpi">
+    <div><b>~38%</b><span>estimated feature coverage of the target system</span></div>
+    <div><b>16</b><span>domains audited against reference platforms</span></div>
+    <div><b>66</b><span>capabilities still missing or simulated</span></div>
+    <div><b>5</b><span>areas worth keeping as the foundation</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Keep — these are not throwaway</h3>
+      <ul class="clean">
+        <li><strong>Offline-first data model.</strong> Versioned, append-oriented SQLite schema with sync metadata on every table.</li>
+        <li><strong>Two-engine authorization.</strong> Forbid-wins, default-deny, break-glass, locked safety rules, dry-run vectors.</li>
+        <li><strong>Conflict arbiter.</strong> Advisory only, with first-class human abstention — genuinely better than last-write-wins.</li>
+        <li><strong>Clinical continuity principle.</strong> No logout, no lockout, no data loss on licence expiry.</li>
+      </ul>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Rebuild — these are too thin</h3>
+      <ul class="clean">
+        <li><strong>Clinical record depth.</strong> Vitals, notes, problems, documents, consent and timeline are live; care plans, configurable forms, immunisations and disease-programme views remain.</li>
+        <li><strong>Laboratory.</strong> Only result entry exists; the whole LIMS sample lifecycle is missing.</li>
+        <li><strong>Pharmacy.</strong> No formulary, dispensing, stock, interactions or controlled-drug register.</li>
+        <li><strong>Revenue.</strong> No tariff catalogue, cashier, payments, eligibility, rejections or reconciliation.</li>
+        <li><strong>Platform.</strong> Sync is a simulation; reporting, interoperability and device integration remain. Audit and settings are now real.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout decision"><strong>Decision:</strong> do not start over. Keep the four durable foundations, replace demo-depth with production-depth, and build every domain to a defined acceptance threshold. The plan in section 07 is the new build order. Nothing is "done" until a workflow, its data, its permissions, its audit trail and its tests all exist.</div>
+</section>
+
+<section id="method">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Evidence base</h2></div>
+  <p class="sec-sub">The feature inventory is derived from published product documentation and peer-reviewed evaluations of systems actually deployed in Ghana, not from generic HMS checklists.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reference</th><th>Why it counts</th><th>What we extracted</th></tr></thead>
+    <tbody>
+      <tr><td><strong>LHIMS / Lightwave HIS</strong></td><td>National EMR in Ghana; deployed in teaching, regional and district hospitals; 14.2 million patient records digitised.</td><td>Registration, ADT, records, labs, pharmacy, billing/claims; and documented failures: breakdowns, missing ICD codes and drug units, privacy leaks, no radiology/lab integration, weak decision support.</td></tr>
+      <tr><td><strong>Ghana LIMS / BLIS / iqLIS / SamLab / INLIS</strong></td><td>Parallel laboratory systems in Ghanaian facilities and national procurement; HeFRA licensing under Act 829.</td><td>Sample accessioning, barcodes, worklists, results, TAT, QC, equipment/staff registers, offline operation.</td></tr>
+      <tr><td><strong>OpenMRS</strong></td><td>Open-source EMR used globally in low-resource settings; 90+ features, REST/FHIR APIs.</td><td>Configurable forms, program areas, registration/appointments/queues/billing/stock, privileges, translation, reporting, OMOP research linkage.</td></tr>
+      <tr><td><strong>Bahmni</strong></td><td>HMIS explicitly designed for low-resource hospitals; 500+ sites, site-hosted with no internet dependence.</td><td>Integrated OpenMRS + OpenERP + OpenELIS + DICOM/PACS; registration through point of care, investigations and billing; modular deployment.</td></tr>
+      <tr><td><strong>OpenEMR</strong></td><td>ONC-certified EHR + practice management; broad ambulatory feature set.</td><td>Scheduling/flow board, SOAP notes, immunizations, e-prescribing, CPT/HCPCS/ICD coding, claims/835/ERA, patient portal, quality measures, DICOM viewer, multilingual support.</td></tr>
+      <tr><td><strong>LabWare LIMS</strong></td><td>Enterprise LIMS benchmark; 125+ countries, regulated laboratory workflows.</td><td>Full sample lifecycle, instrument capture, e-signatures, 21 CFR Part 11 / ISO 17025, QC, CAPA, report templates, integrations, validation.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><strong>Limitation:</strong> "Ghana LIMS" is not one product — Ghana runs LHIMS, parallel lab systems and national/procured LIMS initiatives. The audit therefore treats the <em>capability set</em> required by Ghanaian facilities as the benchmark, and cites specific products where evidence exists.</div>
+</section>
+
+<section id="inventory">
+  <div class="sec-head"><span class="sec-num">03</span><h2>The full feature inventory</h2></div>
+  <p class="sec-sub">Legend — <span class="badge b-built">Built</span> real workflow with data &amp; tests · <span class="badge b-partial">Partial</span> some data/screen, incomplete workflow · <span class="badge b-sim">Simulated</span> display-only or local stand-in · <span class="badge b-missing">Missing</span> not present. P0 = must exist before any market claim; P1 = core; P2 = advanced.</p>
+
+  <h3>A · Patient identity &amp; registration</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Unique patient index with MRN generation</td><td>All</td><td><span class="badge b-built">Built</span> durable MRN sequence; no silent reuse</td><td class="p0">P0</td></tr>
+    <tr><td>Patient registration / edit / demographics</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Duplicate detection &amp; merge justification</td><td>OpenMRS, enterprise HMS</td><td><span class="badge b-partial">Partial</span> detection live; merge workflow still required</td><td class="p0">P0</td></tr>
+    <tr><td>Emergency/identifier-less patient workflow</td><td>LHIMS, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>National ID / NHIS number linkage</td><td>Ghana requirement</td><td><span class="badge b-built">Built</span> typed identifier registry with uniqueness</td><td class="p0">P0</td></tr>
+    <tr><td>Allergies &amp; problem list on the chart</td><td>All</td><td><span class="badge b-partial">Partial</span> allergies seeded only</td><td class="p0">P0</td></tr>
+    <tr><td>Document / attachment vault</td><td>OpenEMR, Bahmni</td><td><span class="badge b-partial">Partial</span> metadata and SHA-256 index; no encrypted file vault yet</td><td class="p1">P1</td></tr>
+    <tr><td>Consent &amp; sensitivity flags</td><td>OpenEMR, enterprise</td><td><span class="badge b-built">Built</span> consent events, withdrawal history and policy gating</td><td class="p1">P1</td></tr>
+    <tr><td>Patient chart timeline (all encounters)</td><td>All</td><td><span class="badge b-built">Built</span> merged, sorted timeline from durable rows</td><td class="p0">P0</td></tr>
+    <tr><td>Deceased status &amp; record retention rules</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+  </tbody></table></div>
+
+  <h3>B · Scheduling, queues &amp; visits</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Appointment calendar &amp; booking</td><td>OpenEMR, OpenMRS, LHIMS</td><td><span class="badge b-partial">Partial</span> booking data and status workflow; calendar UI still required</td><td class="p0">P0</td></tr>
+    <tr><td>Patient flow board / queue with status</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-partial">Partial</span> queue data and state machine live; dedicated flow board UI still required</td><td class="p0">P0</td></tr>
+    <tr><td>Walk-in triage &amp; waiting-time tracking</td><td>LHIMS, Bahmni</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Encounter types (OPD, IPD, emergency, ANC)</td><td>All</td><td><span class="badge b-partial">Partial</span> ADT encounters only</td><td class="p0">P0</td></tr>
+    <tr><td>Admit / transfer / discharge</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Bed board, ward &amp; bed management</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Referrals in / out and transfer letters</td><td>LHIMS, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Recall reminders &amp; notifications</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+  </tbody></table></div>
+
+  <h3>C · Clinical documentation &amp; care plans</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Vitals with time-series history and growth charts</td><td>All</td><td><span class="badge b-partial">Partial</span> append-only time series and trend; growth charts still required</td><td class="p0">P0</td></tr>
+    <tr><td>SOAP / free-text / template-driven notes</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-partial">Partial</span> free-text notes with signed state; SOAP templates and form builder still required</td><td class="p0">P0</td></tr>
+    <tr><td>Configurable forms &amp; form builder</td><td>OpenMRS, Bahmni</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Problem list / diagnosis tracking with ICD-10</td><td>All</td><td><span class="badge b-partial">Partial</span> longitudinal problem list with code field; ICD-10 lookup still required</td><td class="p0">P0</td></tr>
+    <tr><td>Immunizations register</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Care plans / task lists / clinical instructions</td><td>Enterprise EMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Clinical decision support (allergy, interaction, reminders)</td><td>All</td><td><span class="badge b-partial">Partial</span> allergy + five-rights only</td><td class="p0">P0</td></tr>
+    <tr><td>Order sets / protocol bundles</td><td>OpenEMR, CPOE systems</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Diagnosis/disease programme views (HIV, TB, ANC, NCD)</td><td>OpenMRS, LHIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Immutable notes with linked addenda</td><td>Enterprise EHR</td><td><span class="badge b-built">Built</span> signed notes are terminal; amendments are linked rows</td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>D · Orders, CPOE &amp; prescribing</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Order creation and worklist</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Order status workflow &amp; discontinuation</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Medication orders with dose, route, frequency, duration</td><td>All</td><td><span class="badge b-partial">Partial</span> name/details free text</td><td class="p0">P0</td></tr>
+    <tr><td>Drug–drug &amp; dose-range checking</td><td>OpenEMR, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Allergy cross-check at prescribing</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>e-Prescribing / printed prescription layout</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Lab and imaging orders routed to departments</td><td>All</td><td><span class="badge b-partial">Partial</span> order types only</td><td class="p0">P0</td></tr>
+    <tr><td>Order sets, favourite orders, protocol defaults</td><td>OpenEMR, CPOE</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Result-to-order reconciliation</td><td>EHR benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Pending-order statistics &amp; backlog</td><td>OpenEMR</td><td><span class="badge b-partial">Partial</span> counts only</td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>E · Pharmacy &amp; formulary</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Formulary catalogue with strengths and units</td><td>All</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Dispensing workflow &amp; dispense record</td><td>LHIMS, OpenEMR, Bahmni</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Stock on hand, reorder levels, FEFO batches</td><td>Bahmni, OpenEMR, LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Goods received, transfers, stock adjustments</td><td>Bahmni, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Controlled-drug register</td><td>Regulated pharmacies</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Expiry tracking &amp; quarantine</td><td>All pharmacy systems</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Supplier &amp; purchase-order records</td><td>Bahmni (OpenERP)</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Dispensing &amp; prescription reports</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Pharmacy ↔ billing charge linkage</td><td>Bahmni, LHIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>F · Laboratory / LIMS <span style="font-size:11px;color:var(--ink3);font-weight:500">(largest gap)</span></h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Test catalogue with LOINC codes, units, reference ranges</td><td>All LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Order → specimen → accession lifecycle</td><td>All LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Barcode generation &amp; scanning (collection, receipt, aliquot)</td><td>All LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Collection, transport and receipt timestamps</td><td>All LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Specimen rejection with reason</td><td>LIMS benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Aliquot / derivative tracking</td><td>LIMS benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Department worklists (haematology, chemistry, microbiology)</td><td>All LIMS</td><td><span class="badge b-partial">Partial</span> single result list</td><td class="p0">P0</td></tr>
+    <tr><td>Result entry, validation, release and e-signature</td><td>All LIMS</td><td><span class="badge b-partial">Partial</span> entry + ack only</td><td class="p0">P0</td></tr>
+    <tr><td>Critical-value notification and acknowledgement</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Amendments retain original and link correction</td><td>Regulated LIMS</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Out-of-range / delta checks and workflow holds</td><td>LabWare</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>QC samples, Levey–Jennings charts, control batches</td><td>LabWare, ISO 17025</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Instrument middleware / auto-import</td><td>LabWare, OpenELIS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Turnaround-time dashboard &amp; bottleneck tracking</td><td>LIMS benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Result reports / certificates with templates</td><td>All LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Microbiology: cultures, sensitivities, antibiotics</td><td>LIMS benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Blood bank: grouping, cross-match, issue/return</td><td>Hospital LIS</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>HeFRA equipment/staff registers &amp; inspection pack</td><td>Ghana requirement</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>G · Imaging &amp; procedures</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Imaging order &amp; scheduling</td><td>Bahmni, OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>RIS-style worklist and reporting status</td><td>Bahmni, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Structured radiology report with critical flag</td><td>OpenEMR, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>DICOM viewer / PACS integration</td><td>Bahmni, OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Procedure order, scheduling and note</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Report visibility in the patient chart</td><td>LHIMS gap, OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Imaging ↔ billing charge linkage</td><td>Bahmni, LHIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>H · Medication administration &amp; nursing</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>MAR with scheduled / given / overdue states</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Five-rights verification gate</td><td>Safety best practice</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Administration record with named administrator</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>IV fluids, infusions &amp; rates</td><td>Inpatient MAR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Withheld / refused dose with reason</td><td>Inpatient MAR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Nursing notes &amp; shift handover</td><td>All</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Pressure sore / falls / risk assessments</td><td>Inpatient nursing</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Fluid balance &amp; intake/output charts</td><td>Inpatient nursing</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>I · Billing, claims &amp; revenue</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Charge capture from clinical events</td><td>All</td><td><span class="badge b-built">Built</span> manual capture only</td><td class="p0">P0</td></tr>
+    <tr><td>Tariff / service code catalogue with prices</td><td>LHIMS, NHIA</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Cash vs insurance separation</td><td>LHIMS, NHIA</td><td><span class="badge b-partial">Partial</span> bill_type field</td><td class="p0">P0</td></tr>
+    <tr><td>Cashier, receipts and payment posting</td><td>LHIMS, OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>NHIA/NHIS member number &amp; claim fields</td><td>Ghana requirement</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>NHIA claim validation &amp; rejection management</td><td>NHIA portal</td><td><span class="badge b-partial">Partial</span> status only</td><td class="p0">P0</td></tr>
+    <tr><td>Eligibility verification</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Approved amount, EOB/835 reconciliation</td><td>OpenEMR</td><td><span class="badge b-partial">Partial</span> approved amount only</td><td class="p1">P1</td></tr>
+    <tr><td>Claim export with line items</td><td>All</td><td><span class="badge b-built">Built</span> local JSON batch</td><td class="p0">P0</td></tr>
+    <tr><td>Accounts receivable &amp; collections</td><td>OpenEMR, Bahmni</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Daily cash-up and departmental revenue reports</td><td>LHIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>J · Reporting, analytics &amp; public health</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Role-aware operational dashboard</td><td>All</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Saved / scheduled reports with templates</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>DHIS2 / HMIS aggregate reporting</td><td>Ghana requirement</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Morbidity / disease programme reports</td><td>OpenMRS, LHIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>TAT, waiting time, bed occupancy KPIs</td><td>LIMS/HMS benchmark</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>Quality measures / clinical indicators</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Syndromic surveillance / notifiable disease</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Export to CSV/PDF for regulators</td><td>All</td><td><span class="badge b-partial">Partial</span> claims JSON only</td><td class="p1">P1</td></tr>
+    <tr><td>Report builder for non-developers</td><td>OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+  </tbody></table></div>
+
+  <h3>K · Security, identity, access &amp; audit</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Unique user identity &amp; authentication</td><td>All</td><td><span class="badge b-partial">Partial</span> named accounts + roles; credential login pending</td><td class="p0">P0</td></tr>
+    <tr><td>RBAC with fine-grained permissions</td><td>All</td><td><span class="badge b-built">Built</span> engine, not management UI</td><td class="p0">P0</td></tr>
+    <tr><td>Care-team / relationship-based scope</td><td>Advanced</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Facility-configurable rules with dry-run</td><td>Klonn differentiator</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Break-glass with scoped grant &amp; review</td><td>Enterprise</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Append-only, tamper-evident audit log</td><td>All</td><td><span class="badge b-sim">Simulated</span> in-memory entries</td><td class="p0">P0</td></tr>
+    <tr><td>Audit search, filters and export</td><td>All</td><td><span class="badge b-sim">Simulated</span></td><td class="p0">P0</td></tr>
+    <tr><td>Encryption at rest and in transit</td><td>All</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>MFA &amp; trusted-device enforcement</td><td>Enterprise</td><td><span class="badge b-partial">Partial</span> policy variables only</td><td class="p1">P1</td></tr>
+    <tr><td>Session controls without clinical lockout</td><td>Klonn principle</td><td><span class="badge b-built">Built</span> live four-state engine; no sign-out on entitlement</td><td class="p0">P0</td></tr>
+    <tr><td>Privacy shield / screen masking</td><td>Klonn differentiator</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>L · Interoperability &amp; standards</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>FHIR R4 resources &amp; REST API</td><td>OpenMRS, OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>HL7 v2lab / ADT messages</td><td>OpenELIS, Bahmni</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>LOINC, ICD-10, SNOMED, UCUM terminology</td><td>All</td><td><span class="badge b-partial">Partial</span> codes as strings</td><td class="p0">P0</td></tr>
+    <tr><td>Terminology lookup / validation service</td><td>Bahmni (Snowstorm), OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>DHIS2 / national HMIS export</td><td>Ghana requirement</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+    <tr><td>NHIA claims portal export format</td><td>Ghana requirement</td><td><span class="badge b-sim">Simulated</span> local JSON</td><td class="p0">P0</td></tr>
+    <tr><td>CCD / patient summary exchange</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Device telemetry (IEEE 11073 / FHIR Observations)</td><td>Enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Data export / portability guarantee</td><td>Ethical + legal requirement</td><td><span class="badge b-missing">Missing</span></td><td class="p0">P0</td></tr>
+  </tbody></table></div>
+
+  <h3>M · Offline, sync, backup &amp; updates</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Full offline operation without internet</td><td>Bahmni, SamLab, Klonn</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Per-node local database replica</td><td>Klonn design</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Durable outbox with retry &amp; quarantine</td><td>Local-first engines</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Real LAN peer replication transport</td><td>Not in LHIMS</td><td><span class="badge b-sim">Simulated</span></td><td class="p0">P0</td></tr>
+    <tr><td>Cloud bridge with real SQL target</td><td>Generic HMS</td><td><span class="badge b-sim">Simulated</span> URL pending</td><td class="p0">P0</td></tr>
+    <tr><td>Version gate before replication</td><td>Klonn differentiator</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Rule-based conflict handling (no LWW on safety fields)</td><td>Klonn differentiator</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Automated, verified backup &amp; restore drill</td><td>All</td><td><span class="badge b-built">Built</span> 20-table snapshot, hash, verification, guarded restore</td><td class="p0">P0</td></tr>
+    <tr><td>In-app update with staged rollback</td><td>Requested feature</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Offline continuity on power/network loss</td><td>Ghana requirement</td><td><span class="badge b-partial">Partial</span> principle only</td><td class="p0">P0</td></tr>
+  </tbody></table></div>
+
+  <h3>N · Configuration, customization &amp; accessibility</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Collapsible navigation with tooltips</td><td>Modern UI</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Onboarding &amp; re-openable quick guide</td><td>Modern UI</td><td><span class="badge b-built">Built</span></td><td class="p0">P0</td></tr>
+    <tr><td>Density, font scale, high contrast, reduced motion</td><td>Accessibility standard</td><td><span class="badge b-built">Built</span> live theme + density applied at runtime</td><td class="p0">P0</td></tr>
+    <tr><td>User-definable layout / pinned modules</td><td>Enterprise EHR</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Facility profile &amp; workflow configuration</td><td>OpenMRS, Bahmni</td><td><span class="badge b-partial">Partial</span> facility profile editable; workflow config pending</td><td class="p1">P1</td></tr>
+    <tr><td>Language translation &amp; RTL support</td><td>OpenEMR, OpenMRS</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Notification preferences</td><td>Modern HMS</td><td><span class="badge b-built">Built</span> persisted notification preferences</td><td class="p1">P1</td></tr>
+    <tr><td>Theme accent / branding per facility</td><td>Enterprise</td><td><span class="badge b-partial">Partial</span> tokens only</td><td class="p2">P2</td></tr>
+    <tr><td>Keyboard-first operation</td><td>Accessibility</td><td><span class="badge b-partial">Partial</span> Ctrl+B only</td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+
+  <h3>O · Administration, assets &amp; human resources</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Staff register, roles and active status</td><td>All</td><td><span class="badge b-partial">Partial</span> seeded, no UI</td><td class="p0">P0</td></tr>
+    <tr><td>User creation, role assignment, permissions UI</td><td>All</td><td><span class="badge b-built">Built</span> named accounts, roles, overrides, audited lifecycle</td><td class="p0">P0</td></tr>
+    <tr><td>Duty roster / shift scheduling</td><td>Bahmni, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Equipment register, service &amp; calibration dates</td><td>HeFRA, GSA LIMS</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+    <tr><td>Asset inventory &amp; location</td><td>Hospital ERP</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Facility / ward / department configuration</td><td>All</td><td><span class="badge b-partial">Partial</span> seeded</td><td class="p1">P1</td></tr>
+    <tr><td>Training records and competency log</td><td>HeFRA</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+  </tbody></table></div>
+
+  <h3>P · Patient engagement &amp; consent</h3>
+  <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Market baseline</th><th>Klonn</th><th>Pri</th></tr></thead><tbody>
+    <tr><td>Patient portal / record access</td><td>OpenEMR, enterprise</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Secure messaging</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Appointment reminders (SMS/email)</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Consent capture &amp; withdrawal</td><td>Ghana Act 843</td><td><span class="badge b-built">Built</span> event-based consent with retained withdrawal history</td><td class="p1">P1</td></tr>
+    <tr><td>Results visible to patient</td><td>OpenEMR</td><td><span class="badge b-missing">Missing</span></td><td class="p2">P2</td></tr>
+    <tr><td>Access/export request workflow (data subject rights)</td><td>Ghana Act 843</td><td><span class="badge b-missing">Missing</span></td><td class="p1">P1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="wrong">
+  <div class="sec-head"><span class="sec-num">04</span><h2>What existing systems do wrong — and our answer</h2></div>
+  <p class="sec-sub">These are not hypothetical weaknesses. They are findings from published evaluations of systems used in Ghana, plus structural limits of the global platforms.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th style="width:26%">Observed failure</th><th style="width:34%">Evidence</th><th>Klonn's design answer</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Frequent downtime, whole-day outages</strong></td><td>Daily Graphic monitoring found LHIMS breakdowns once or twice a week across multiple hospitals; staff reverted to paper; four-hour patient delays when payments did not reflect.</td><td>Every workstation holds a usable replica. A server or WAN failure must not stop registration, orders, MAR, results entry or billing capture. Outbox resumes later.</td></tr>
+      <tr><td><strong>Internet/power dependency</strong></td><td>Peer-reviewed studies list erratic power, poor connectivity and inadequate devices as major impediments to LHIMS.</td><td>LAN-first operation, no internet dependency for clinical work, low-bandwidth sync, offline update distribution, local cache of all rules and catalogues.</td></tr>
+      <tr><td><strong>Incomplete diagnosis and drug catalogues</strong></td><td>Clinicians reported ICD codes that did not capture the diagnosis and missing drug units/milligrams, forcing manual prescriptions.</td><td>Extensible terminology and formulary: facility-added codes and units without a vendor release, with an audited administrative path.</td></tr>
+      <tr><td><strong>Poor privacy boundaries</strong></td><td>Staff from different wards could open a patient's record knowing only the LHIMS number or ward of admission.</td><td>Relationship-based scope plus facility and purpose checks; sensitive fields require MFA; every access carries a policy ID and is audited; break-glass is scoped and time-limited.</td></tr>
+      <tr><td><strong>Lab and imaging results not in the chart</strong></td><td>Cape Coast Teaching Hospital study recommended LHIMS add radiology reports and make lab results readily available; comprehensiveness was the weakest data-quality dimension.</td><td>Results and imaging reports are first-class chart objects linked to the order, with critical flags and correction provenance.</td></tr>
+      <tr><td><strong>Weak clinical decision support</strong></td><td>Same study explicitly calls for more decision support and add-ons.</td><td>Allergy checks, five-rights MAR, dose-range and interaction checks, order sets, and advisory conflict arbitration — never silent auto-merge.</td></tr>
+      <tr><td><strong>Inconsistent reports and non-standard data capture</strong></td><td>Expert study of 30 unit heads found inconsistent report generation and lack of standardisation in features, functions and data capture.</td><td>Canonical data model with terminology bindings; a single report definition layer; controlled vocabularies with facility extensions.</td></tr>
+      <tr><td><strong>Training and adoption failure</strong></td><td>Studies report staff given only a login with no training; frontline clinicians excluded from design; moderate satisfaction.</td><td>First-run guide, re-openable quick guide, tooltips, role-specific worklists, keyboard-first operation and configurable layouts.</td></tr>
+      <tr><td><strong>Commercial lockout risk</strong></td><td>Subscription/licence expiry in conventional SaaS can interrupt access to records.</td><td>Hard invariant: never auto-logout, never lock out, never delete data on expiry. Entitlement changes presentation and commercial features only.</td></tr>
+      <tr><td><strong>Ghana-specific billing not native</strong></td><td>OpenEMR's revenue cycle is CPT/HCPCS/UB-04/ANSI X12; NHIA needs member numbers, tariff codes and provider claims export.</td><td>NHIA/NHIS fields, tariff catalogues, cash/insurance separation and provider claim batches are native, not a customisation.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="innovate">
+  <div class="sec-head"><span class="sec-num">05</span><h2>What none of them have</h2></div>
+  <p class="sec-sub">The differentiators that justify a new platform rather than deploying an existing one.</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">1 · Clinical continuity as an invariant</h3><p>Entitlement states (<code>ACTIVE</code>, <code>GRACE</code>, <code>EXPIRED_CONTINUITY</code>, <code>REGULATORY_SAFE_MODE</code>) never terminate a session or hide a patient record. Proven by 27 reference vectors.</p></div>
+    <div class="card"><h3 style="margin-top:0">2 · Safety-aware replication</h3><p>Transport conflicts, clinical reconciliation and amendments are three separate mechanisms. No last-write-wins on allergy, medication, identity or released results.</p></div>
+    <div class="card"><h3 style="margin-top:0">3 · Advisory arbiter + accountable human</h3><p>The arbiter can suggest, but <code>HUMAN_REVIEW</code> is a first-class abstention. Every resolution requires a named reviewer and a note.</p></div>
+    <div class="card"><h3 style="margin-top:0">4 · Facility-authored policy, dry-run first</h3><p>Facilities can change non-critical permits after watching a reproducible vector. Critical safety rules are locked in both repository and engine.</p></div>
+    <div class="card"><h3 style="margin-top:0">5 · Every node is a working replica</h3><p>Not just a cache: each workstation can continue clinical work, with version/policy/protocol gates before replication is permitted.</p></div>
+    <div class="card"><h3 style="margin-top:0">6 · Blended, configurable interface</h3><p>Integrated panels and inline stat bands rather than floating cards; density, contrast, font scale and reduced motion built into the token layer.</p></div>
+  </div>
+</section>
+
+<section id="scorecard">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Honest current-state scorecard</h2></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Module</th><th>Today</th><th>What is actually there</th><th>What must be added</th></tr></thead>
+    <tbody>
+      <tr><td>Command Center</td><td><span class="badge b-partial">Partial</span></td><td>Role-aware operational console: safety signals, queue, encounters, documentation gaps, capacity, sync posture.</td><td>Formal KPI definitions, TAT, saved views, report drill-down.</td></tr>
+      <tr><td>Patients</td><td><span class="badge b-partial">Partial</span></td><td>MRN generator, duplicate flags, identifier registry, identity quality indicators, chart linkage, rich detail.</td><td>Justified merge workflow, emergency patient, full document file vault.</td></tr>
+      <tr><td>Patient Chart</td><td><span class="badge b-partial">Partial</span></td><td>Live timeline, vitals trend, signed notes, problems, documents, consent, sensitive-field gating.</td><td>Care plans, immunisations, disease-programme views, form builder.</td></tr>
+      <tr><td>ADT</td><td><span class="badge b-built">Built</span></td><td>Beds, encounters, admit/transfer/discharge.</td><td>Wards, referrals, waiting list, bed history, occupancy analytics.</td></tr>
+      <tr><td>Orders / CPOE</td><td><span class="badge b-partial">Partial</span></td><td>Order worklist, status, allergy check.</td><td>Structured meds, interactions, order sets, routing, e-prescribing.</td></tr>
+      <tr><td>Medication admin</td><td><span class="badge b-built">Built</span></td><td>MAR, five-rights gate, named administration.</td><td>Withheld/refused, IV, nursing notes, risk assessments.</td></tr>
+      <tr><td>Lab Results</td><td><span class="badge b-partial">Partial</span></td><td>Result entry, critical ack, amendments.</td><td>The entire specimen lifecycle, catalogue, QC, worklists, TAT, reports.</td></tr>
+      <tr><td>Billing &amp; Claims</td><td><span class="badge b-partial">Partial</span></td><td>Charges, NHIA fields, workflow, export.</td><td>Tariffs, cashier, payments, rejection management, AR, reconciliation.</td></tr>
+      <tr><td>Conflict Review</td><td><span class="badge b-built">Built</span></td><td>Registry arbiter, human resolution, provenance.</td><td>More rules wired in; conflict analytics.</td></tr>
+      <tr><td>Sync &amp; Nodes</td><td><span class="badge b-sim">Simulated</span></td><td>Node registry, outbox, version gate, quarantine.</td><td>Real LAN transport, real cloud SQL target, verified restore.</td></tr>
+      <tr><td>Access &amp; Roles</td><td><span class="badge b-built">Built</span></td><td>Engine, rule registry, dry runs, role matrix.</td><td>User management UI, MFA enforcement, privacy shield.</td></tr>
+      <tr><td>Entitlement</td><td><span class="badge b-built">Built</span></td><td>Four-state engine, capability guarantees, audited transitions.</td><td>Extend safe-mode behaviour to every module.</td></tr>
+      <tr><td>Audit</td><td><span class="badge b-built">Built</span></td><td>Append-only SQLite hash chain, verification, filters, export.</td><td>Retention policy and regulator export format.</td></tr>
+      <tr><td>Settings</td><td><span class="badge b-built">Built</span></td><td>Live a11y, density, notifications, facility profile, backup controls.</td><td>Patient-facing portal preferences.</td></tr>
+      <tr><td>Reporting</td><td><span class="badge b-missing">Missing</span></td><td>Dashboard counts.</td><td>Report engine, templates, DHIS2 export, scheduled reports.</td></tr>
+      <tr><td>Interoperability</td><td><span class="badge b-missing">Missing</span></td><td>Canonical shapes only.</td><td>FHIR/HL7 adapters, terminology service, NHIA export format.</td></tr>
+      <tr><td>Devices</td><td><span class="badge b-missing">Missing</span></td><td>Research only.</td><td>Vitals ingest, time-series store, device registry.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="roadmap">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Full-build roadmap</h2></div>
+  <p class="sec-sub">Phase order follows clinical dependency, not screen order. A module is not complete until data, workflow, permissions, audit and tests all exist.</p>
+
+  <div class="phase"><b>Phase 0 · Platform spine ✅ built</b><h4>User management, durable audit, entitlement, settings and verified backup are live</h4>
+    <ul>
+      <li>User management, authentication, MFA enforcement, per-user permissions UI.</li>
+      <li>Durable append-only audit store with hash chain, search, filter, export and retention policy.</li>
+      <li>Entitlement state machine wired across every module; verify no clinical capability disappears.</li>
+      <li>Settings &amp; customization: density, font scale, contrast, reduced motion, layout, facility profile, notifications.</li>
+      <li>Secure backup/restore with a documented restore drill; encryption at rest for sensitive fields.</li>
+    </ul>
+  </div>
+
+  <div class="phase"><b>Phase 1 · Clinical core — in progress</b><h4>The patient record now exists; depth still has to be added</h4>
+    <ul>
+      <li>✅ First slice built: MRN generator, duplicate detection, NHIS/legacy identifiers, document index, consent events, full chart timeline, vitals trend, signed notes, problem list, appointments and queue state machines.</li>
+      <li>Remaining identity work: justified merge workflow, emergency/identifier-less patient, encrypted document file vault.</li>
+      <li>Remaining documentation work: SOAP/template forms, ICD-10 lookup, configurable form builder, care plans, immunisations and disease-programme views.</li>
+      <li>Remaining scheduling work: calendar UI, triage times, referrals, waiting-time analytics.</li>
+      <li>CPOE depth: structured medication orders, dose/route/frequency, interactions, order sets, department routing, result-to-order reconciliation.</li>
+      <li>Nursing: withheld/refused doses, IV, nursing notes, shift handover, risk assessments, fluid balance.</li>
+    </ul>
+  </div>
+
+  <div class="phase"><b>Phase 2 · Laboratory &amp; pharmacy</b><h4>The two departments with the deepest workflows</h4>
+    <ul>
+      <li>Lab catalogue with LOINC/units/reference ranges; order → specimen → accession → aliquot → result → release.</li>
+      <li>Barcoding, rejection reasons, department worklists, validation/e-signature, delta and limit checks, QC, Levey–Jennings, TAT dashboard, report templates.</li>
+      <li>HeFRA equipment/staff registers and inspection pack.</li>
+      <li>Pharmacy: formulary, dispensing, stock/FEFO batches, expiry/quarantine, controlled-drug register, goods received, pharmacy↔billing linkage.</li>
+      <li>Imaging: orders, scheduling, structured reports, critical flags, chart visibility, charge linkage.</li>
+    </ul>
+  </div>
+
+  <div class="phase"><b>Phase 3 · Revenue &amp; reporting</b><h4>Close the operational loop</h4>
+    <ul>
+      <li>Tariff catalogue with prices; automatic charge capture from clinical events; cashier, receipts, payment posting.</li>
+      <li>NHIA claim validation, rejection management, approved amounts, EOB reconciliation, AR and collections, cash-up reports.</li>
+      <li>Report engine with templates and scheduled output; TAT, waiting time, occupancy, morbidity and disease programme reports.</li>
+      <li>DHIS2/HMIS aggregate export and the real NHIA claims format.</li>
+    </ul>
+  </div>
+
+  <div class="phase"><b>Phase 4 · Connectivity &amp; ecosystem</b><h4>Only after the core is complete</h4>
+    <ul>
+      <li>Real LAN peer replication and the online SQL target the user will supply; version gates and conflict rules already defined.</li>
+      <li>FHIR R4 and HL7 v2 adapters; terminology lookup; patient summary exchange.</li>
+      <li>Device telemetry ingest and time-series storage; IEEE 11073 / FHIR Observation mapping.</li>
+      <li>In-app updates with staged rollout and rollback; patient portal and notifications.</li>
+    </ul>
+  </div>
+
+  <div class="callout insight"><strong>Sequencing rule:</strong> no phase begins with a demo screen. Each phase starts with schema and domain behaviour, then workflow, then UI, then tests. The current thin screens are replaced in place, not decorated.</div>
+</section>
+
+<section id="done">
+  <div class="sec-head"><span class="sec-num">08</span><h2>Definition of done — non-negotiable</h2></div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">For every capability</h3>
+      <ul class="clean">
+        <li>Real persisted data, not hardcoded samples.</li>
+        <li>Complete state machine including cancel, void, reject and amend paths.</li>
+        <li>Authorization decision with policy ID; sensitive actions audited.</li>
+        <li>Repository tests for data invariants and widget test for the workflow.</li>
+        <li>Works with the network unplugged.</li>
+        <li>Analyzer clean and full suite green.</li>
+      </ul>
+    </div>
+    <div class="card"><h3 style="margin-top:0">For the system</h3>
+      <ul class="clean">
+        <li>No automatic logout or lockout, ever.</li>
+        <li>No last-write-wins on safety fields.</li>
+        <li>No silent auto-resolution of clinical conflicts.</li>
+        <li>No marketing claim of completeness while any P0 item is missing.</li>
+        <li>Every release updates this gap document with real status.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Sources</h2></div>
+  <ul class="clean">
+    <li>Amoateng C.N.A., Achampong E.K. <em>Impact of the Lightwave Health Information Management Software on the Dimensions of Quality of Healthcare Data</em>, e-HIR 2024. <a href="https://e-hir.org/upload/pdf/hir-2024-30-1-35.pdf">e-hir.org</a></li>
+    <li><em>Users' opinions on the use of electronic health records at the Upper East Regional Hospital, Ghana: a qualitative study</em>, BMC Medical Informatics and Decision Making. <a href="https://oadoi.org/10.1186/s12911-026-03714-8">oadoi.org</a></li>
+    <li><em>Challenges Associated With the Use of Electronic Health Record Systems for Health Service Delivery in Ghana</em>, PMC. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12933431/">pmc.ncbi.nlm.nih.gov</a></li>
+    <li>Daily Graphic. <em>Records of 14.2 million patients digitised</em> (includes monitoring of LHIMS breakdowns across multiple hospitals). <a href="https://graphic.com.gh/news/general-news/ghanamewsrecords-of-14-2-million-patients-digitised.html">graphic.com.gh</a></li>
+    <li>Attafuah P.Y.A. et al. <em>Satisfied or not satisfied? Electronic health records system implementation in Ghana: health leaders' perspective</em>, BMC MIDM 2022. <a href="https://pubmed.ncbi.nlm.nih.gov/36138402/">pubmed.ncbi.nlm.nih.gov</a></li>
+    <li>OpenMRS. <em>Product / EMR features</em> — 90+ features, configurable forms, REST/FHIR, privileges, reporting. <a href="https://openmrs.org/product/">openmrs.org</a></li>
+    <li>Bahmni. <em>Open Source EMR &amp; Hospital Information System</em> — OpenMRS/OpenERP/OpenELIS/DICOM, site-hosted, modular. <a href="https://www.bahmni.org/">bahmni.org</a></li>
+    <li>OpenEMR. <em>OpenEMR Features</em> — ONC-certified EHR/PM feature list. <a href="https://www.open-emr.org/wiki/index.php/OpenEMR_Features">open-emr.org</a></li>
+    <li>LabWare. <em>How Does a LIMS Work?</em> — sample lifecycle, QC, e-signatures, compliance, integrations. <a href="https://www.labware.com/blog/how-does-a-lims-work">labware.com</a></li>
+    <li>Internal: <code>HMS_Recon_Dossier.html</code>, <code>HMS_Foundation_Blueprint.html</code>, <code>docs/PRODUCTION_PLAN.md</code>, and the validated spikes.</li>
+  </ul>
+</section>
+
+<footer>Klonn · Tovo Labs — Definitive Feature Gap Analysis. This document supersedes the shallow module checklist in the earlier production plan and is the source of truth for build scope.</footer>
+</main>
+</div>
+</body>
+</html>

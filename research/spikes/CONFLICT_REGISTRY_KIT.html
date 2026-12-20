@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conflict-Rule Registry — Execution Kit</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--ink:#16202d;--ink2:#4b5b6e;--ink3:#7b8a9b;--line:#e0e6ec;--line2:#eef2f5;--accent:#17456e;--accent2:#0e7280;--accent-soft:#e9f1f7;--violet:#5943a5;--violet-soft:#f0ecfa;--crimson:#a12a42;--crimson-soft:#fbeaf0;--green:#17714e;--green-soft:#e6f4ed;--gold:#936a12;--gold-soft:#fbf3df}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:1.65}
+  .wrap{max-width:1140px;margin:0 auto;padding:30px 34px 90px}
+  .cover{background:linear-gradient(135deg,#101d33,#17456e 55%,#0e7280);color:#fff;border-radius:20px;padding:44px 46px 38px}
+  .cover h1{font-size:33px;margin:12px 0 10px;line-height:1.16}
+  .cover p{opacity:.94;max-width:780px}
+  .tag{display:inline-block;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:100px;font-size:11.5px;margin:3px 5px 0 0;font-weight:600}
+  section{margin-top:48px}h2{font-size:24px;margin:0 0 6px}h3{font-size:16px;margin:26px 0 10px}h4{font-size:13.5px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+  p{margin:0 0 12px}.sub{color:var(--ink2);margin-bottom:20px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 8px 28px rgba(20,32,48,.05)}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  .callout{border-left:4px solid;border-radius:0 12px 12px 0;padding:14px 18px;margin:14px 0}
+  .d{background:var(--accent-soft);border-color:var(--accent)}.g{background:var(--green-soft);border-color:var(--green)}.w{background:var(--crimson-soft);border-color:var(--crimson)}.n{background:#fbf4e4;border-color:var(--gold)}.i{background:var(--violet-soft);border-color:var(--violet)}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-family:"SFMono-Regular",Consolas,monospace;font-size:.9em}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:12.7px}
+  th{background:#f1f4f7;text-align:left;padding:10px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+  td{padding:10px 12px;border-top:1px solid var(--line2);vertical-align:top}
+  ul{margin:8px 0 12px;padding-left:20px}li{margin-bottom:6px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10.5px;font-weight:750;text-transform:uppercase;background:var(--green-soft);color:var(--green)}
+  .mech{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700}
+  .m1{background:var(--accent-soft);color:var(--accent)}.m2{background:var(--violet-soft);color:var(--violet)}.m3{background:var(--gold-soft);color:var(--gold)}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:20px;color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700">Next decision gate · executed</div>
+  <h1>Conflict-Rule Registry — Execution Kit</h1>
+  <p>The patient-safety-critical foundation piece. A machine-readable registry defining how every clinical data type behaves when offline devices disagree, plus a runnable reference arbiter that proves the rules before any clinical feature is written.</p>
+  <div><span class="tag">10 data types ruled</span><span class="tag">15 vectors · all passing</span><span class="tag">3 mechanisms separated</span><span class="tag">FHIR/v2 amendment vocabulary</span><span class="tag">17 Dec 2026</span></div>
+</header>
+
+<section>
+  <h2>1 · The central discovery: three things were being conflated</h2>
+  <p class="sub">The research was unambiguous — these are different problems with different owners, timescales and audit requirements. Implementing one as another is the core safety risk.</p>
+  <div class="grid3">
+    <div class="card"><span class="mech m1">MECHANISM 1</span><h3>Transport conflict</h3><p>Two replicas wrote the <em>same field</em> while partitioned. Which value is stored, and what happened to the other?</p><p style="margin-bottom:0"><strong>Resolve at sync</strong> with versionId (FHIR <code>If-Match</code> / 412) and a per-type rule. Never blind retry.</p></div>
+    <div class="card"><span class="mech m2">MECHANISM 2</span><h3>Reconciliation</h3><p>Two <em>different sources</em> disagree about a clinical fact — chart vs pharmacy vs patient report.</p><p style="margin-bottom:0"><strong>Human review</strong> with side-by-side candidates. No single source is authoritative for medications — the evidence is explicit.</p></div>
+    <div class="card"><span class="mech m3">MECHANISM 3</span><h3>Amendment</h3><p>A <em>finalized</em> entry is later known to be wrong or incomplete.</p><p style="margin-bottom:0"><strong>Status change + retained original</strong> + provenance. Never overwrite. Category, reason, author, date are mandatory.</p></div>
+  </div>
+  <div class="w callout"><strong>The unsafe shortcut:</strong> "last write wins" on allergies, medications or orders. The literature is blunt — the later edit is not necessarily the correct one. A peer-reviewed study found <strong>65.5% of penicillin-allergy re-additions</strong> after a negative challenge were inappropriate. That is the clinical cost of an offline node resurrecting a removed entry.</div>
+</section>
+
+<section>
+  <h2>2 · What the registry rules</h2>
+  <p class="sub">One rule per data <em>type</em>. Each names its mechanism, authority, strategy, and explicit "never" list.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Data type</th><th>Mechanism</th><th>Strategy</th><th>Authority / key guard</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Allergy</strong></td><td><span class="mech m1">transport</span></td><td>Add-wins; multi-value → review</td><td>Reconcile by SNOMED/ATC code, never display string. Removal needs evidence.</td></tr>
+      <tr><td><strong>Medication order</strong></td><td><span class="mech m1">transport</span></td><td>State machine + field merge</td><td>Rank stopped &gt; held &gt; active. Stale active must not resurrect a stopped drug.</td></tr>
+      <tr><td><strong>Lab result</strong></td><td><span class="mech m3">amendment</span></td><td>Immutable value + status</td><td>Lab owns value. Refuse status regression. Original retained, clinician notified.</td></tr>
+      <tr><td><strong>Patient identity</strong></td><td><span class="mech m1">transport</span></td><td>Field LWW by server receipt + MPI</td><td>Device clocks unusable. Identifier collision → error. Reversible merge links.</td></tr>
+      <tr><td><strong>Clinical note</strong></td><td><span class="mech m3">amendment</span></td><td>Append-only / addenda</td><td>Original readable and unobliterated (EHR-S FM RI.1.3.2).</td></tr>
+      <tr><td><strong>Vital sign</strong></td><td><span class="mech m1">transport</span></td><td>Keep all measurements</td><td>Two readings are two observations, not a conflict. Needs LAN time sync.</td></tr>
+      <tr><td><strong>Order</strong></td><td><span class="mech m1">transport</span></td><td>Version check → 412 review</td><td>Outbox replay carries versionId read; 412 never blindly retried.</td></tr>
+      <tr><td><strong>Stock level</strong></td><td><span class="mech m1">transport</span></td><td>Server ledger</td><td>Non-negative stock is an invariant CRDTs cannot enforce. Append ledger, recompute.</td></tr>
+      <tr><td><strong>Claim / charge</strong></td><td><span class="mech m1">transport</span></td><td>Idempotent server dedupe</td><td>Never trust a client-side total. Dedupe by idempotency key.</td></tr>
+      <tr><td><strong>ADT status</strong></td><td><span class="mech m1">transport</span></td><td>Monotonic state machine</td><td>Stale "admitted" must not reopen a discharged encounter.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>3 · Amendment vocabulary (adopted from FHIR / HL7 v2)</h2>
+  <p class="sub">Do not invent a single "edit" button. Every post-finalization change is categorised.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Category</th><th>Meaning</th><th>FHIR R4</th><th>HL7 v2 (table 0085)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>corrected</strong></td><td>Fix an error in a test result</td><td><code>corrected</code></td><td><code>C</code> — replaces a final result</td></tr>
+      <tr><td><strong>amended</strong></td><td>Modify after final — includes corrections and new information</td><td><code>amended</code></td><td><code>A</code> — placer demographics</td></tr>
+      <tr><td><strong>appended</strong></td><td>Add content without changing original values</td><td><code>appended</code> (DiagnosticReport)</td><td><code>B</code></td></tr>
+      <tr><td><strong>entered-in-error</strong></td><td>Record should never have existed; excluded from clinical views</td><td><code>entered-in-error</code></td><td><code>D</code> / <code>W</code></td></tr>
+      <tr><td><strong>addendum</strong></td><td>New information unavailable at time of original note</td><td>via provenance/history</td><td>—</td></tr>
+      <tr><td><strong>delayed entry</strong></td><td>Documentation omitted entirely; original never existed</td><td>via provenance/history</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <div class="n callout"><strong>Mapping trap:</strong> v2 status <code>A</code> means placer-supplied demographics adjustments, <em>not</em> "any change after final" as FHIR <code>amended</code> does. This ambiguity breaks quietly in multi-vendor interfaces. Our interface contract must state the mapping explicitly and refuse status regression (preliminary must not overwrite final; final must not overwrite corrected).</div>
+</section>
+
+<section>
+  <h2>4 · The arbiter spike — 15/15 passing</h2>
+  <p class="sub">Run <code>python conflict_spike.py</code> in <code>spike/</code>. Both harnesses now run clean: authorization 18/18, conflict 15/15.</p>
+  <div class="g callout"><strong>Two real bugs the vectors caught:</strong> (1) a medication dose conflict with equal status was being resolved by status rank instead of abstaining to a pharmacist — fixed; (2) my demographics vector had server-receipt and device-clock values inverted, so it was testing the opposite of its stated intent — fixed in the test data. This is exactly why the arbitration logic is test-driven before it touches patient data.</div>
+  <div class="grid2">
+    <div class="card"><h4>Invariants proven</h4><ul style="margin-bottom:0">
+      <li>Allergy add vs remove → addition wins, removal needs evidence</li>
+      <li>Medication status: stopped beats stale active; dose conflict → review</li>
+      <li>Lab: corrected beats final; preliminary cannot overwrite corrected</li>
+      <li>Demographics: identifier collision → error, not a guess</li>
+      <li>Inventory: negative balance → review, never a PN-counter merge</li>
+      <li>ADT: discharge is monotonic; offline node cannot reopen it</li>
+    </ul></div>
+    <div class="card"><h4>Explicit abstention</h4><p>The arbiter has a first-class <code>HUMAN_REVIEW</code> return value. When a rule cannot decide safely, it abstains rather than guessing — carrying the exact field, candidate values, source and reason into a review queue for an accountable clinician, pharmacist or records clerk.</p><p style="margin-bottom:0">This is what makes the system explainable: every resolution (automatic or human) records which rule fired and why.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>5 · Decisions this settles — and what remains</h2>
+  <div class="grid2">
+    <div class="card"><h4 style="color:var(--green)">Settled</h4><ul style="margin-bottom:0">
+      <li>No last-write-wins on safety-relevant fields — ever.</li>
+      <li>Amendment is categorised, with retained originals.</li>
+      <li>Safety conflicts abstain to named review roles.</li>
+      <li>Reconciliation is terminology-based, not string-based.</li>
+      <li>Server receipt time, not device clock, is authority for identity fields.</li>
+      <li>Patient merge is reversible via <code>replaced-by</code>/<code>replaces</code> links; no hard delete.</li>
+    </ul></div>
+    <div class="card"><h4 style="color:var(--crimson)">Open — requires facility input</h4><ul style="margin-bottom:0">
+      <li>Which fields each facility treats as "sensitive" (behavioural health, HIV, sexual health) and their precedence rules.</li>
+      <li>Who holds the review roles and their response SLA.</li>
+      <li>Stale-policy day thresholds from the auth spike — confirm with each facility's risk owner.</li>
+      <li>Offline amendment workflow: no literature exists on reconciling an offline correction with a concurrent server-side amendment. This is a genuine research gap we would be among the first to define.</li>
+    </ul></div>
+  </div>
+  <div class="d callout"><strong>Decision gate:</strong> with both spikes green, the authorization and conflict foundations are specified and testable. The remaining blocker before clinical feature work is the <strong>facility rule intake</strong> — two or three real facilities' role/workflow matrices and sensitivity classifications. Everything else can proceed in parallel.</div>
+</section>
+
+<section>
+  <h2>6 · Artifact set</h2>
+  <div class="tw"><table>
+    <thead><tr><th>File</th><th>Purpose</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><code>conflict-rules.json</code></td><td>Machine-readable registry — 10 data types, 3 mechanisms, amendment vocabulary, explicit never-lists</td><td><span class="pill">written</span></td></tr>
+      <tr><td><code>conflict_spike.py</code></td><td>Reference arbiter + 15 vectors; prints PASS/FAIL, CI-ready</td><td><span class="pill">15/15 pass</span></td></tr>
+      <tr><td><code>CONFLICT_REGISTRY_KIT.html</code></td><td>This document</td><td><span class="pill">current</span></td></tr>
+      <tr><td><code>pdp_spike.py</code> + <code>policies.cedar</code> + <code>authz-model.fga</code></td><td>Authorization spike (previous step)</td><td><span class="pill">18/18 pass</span></td></tr>
+      <tr><td><code>decision-contract.json</code> + <code>test-cases.json</code></td><td>Shared contracts and vectors</td><td><span class="pill">valid JSON</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+</body>
+</html>

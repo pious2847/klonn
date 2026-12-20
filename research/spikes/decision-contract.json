@@ -1,0 +1,70 @@
+{
+  "_comment": "AuthZEN-shaped authorization decision contract. Engines (graph + policy) sit behind this interface so either can be swapped without touching application code. A denial is HTTP 200 with decision:false - never an error.",
+  "conventions": {
+    "tenant": "derived from the authenticated session, NEVER supplied by the caller as a normal property",
+    "client_supplied_facts": "forbidden for facility, careTeam, role and org - these come from signed entity data / graph tuples",
+    "decision_context_keys": ["reason", "policyId", "decisionId", "maskFields", "obligations", "policyVersion", "stalePolicy"],
+    "obligations": ["logDecision", "alertPrivacyTeam", "requireStepUp", "queueForReview"]
+  },
+  "examples": [
+    {
+      "name": "nurse views own care-team patient chart - ALLOW",
+      "endpoint": "/access/v1/evaluation",
+      "request": {
+        "subject": {"type": "user", "id": "u-9f2a", "properties": {"roleTemplate": "nurse", "facility": "fac-a", "org": "org-1", "active": true}},
+        "action": {"name": "viewRecord"},
+        "resource": {"type": "patient", "id": "p-102", "properties": {"facility": "fac-a", "org": "org-1", "sensitivity": "normal"}},
+        "context": {"purposeOfUse": "treatment", "trustedDevice": true, "policyVersion": 7, "time": 1765948800, "careTeam": ["u-9f2a"], "authentication": {"mfaVerified": true}}
+      },
+      "response": {
+        "decision": true,
+        "context": {"reason": "permitted by treatment role on care team", "policyId": "perm-treatment-record", "decisionId": "d-8811", "policyVersion": 7}
+      }
+    },
+    {
+      "name": "billing tries to read behavioral-health notes - DENY with reason",
+      "endpoint": "/access/v1/evaluation",
+      "request": {
+        "subject": {"type": "user", "id": "u-3371", "properties": {"roleTemplate": "biller", "facility": "fac-a", "org": "org-1", "active": true}},
+        "action": {"name": "viewSensitive"},
+        "resource": {"type": "patient", "id": "p-102", "properties": {"facility": "fac-a", "org": "org-1", "sensitivity": "behavioral_health"}},
+        "context": {"purposeOfUse": "billing", "trustedDevice": true, "policyVersion": 7, "time": 1765948800, "authentication": {"mfaVerified": true}}
+      },
+      "response": {
+        "decision": false,
+        "context": {"reason": "explicit forbid: billing + behavioral_health", "policyId": "forbid-billing-behavioral", "decisionId": "d-8812", "obligations": ["logDecision", "alertPrivacyTeam"]}
+      }
+    },
+    {
+      "name": "which records may this nurse see - resource search (row-level)",
+      "endpoint": "/access/v1/search/resource",
+      "request": {
+        "subject": {"type": "user", "id": "u-9f2a"},
+        "action": {"name": "viewRecord"},
+        "resource": {"type": "patient"},
+        "context": {"purposeOfUse": "treatment", "trustedDevice": true, "policyVersion": 7}
+      },
+      "response": {
+        "results": [
+          {"type": "patient", "id": "p-102"},
+          {"type": "patient", "id": "p-118"}
+        ],
+        "page": {"next_token": "", "count": 2}
+      }
+    },
+    {
+      "name": "30-day offline reconnect: stale policy, emergency still allowed",
+      "endpoint": "/access/v1/evaluation",
+      "request": {
+        "subject": {"type": "user", "id": "u-9f2a", "properties": {"roleTemplate": "nurse", "facility": "fac-a", "org": "org-1", "active": true}},
+        "action": {"name": "viewRecord"},
+        "resource": {"type": "patient", "id": "p-102", "properties": {"facility": "fac-a", "org": "org-1", "sensitivity": "normal"}},
+        "context": {"purposeOfUse": "emergency", "trustedDevice": true, "policyVersion": 7, "stalePolicy": true, "staleDays": 30, "time": 1768540800, "careTeam": ["u-9f2a"], "authentication": {"mfaVerified": true}}
+      },
+      "response": {
+        "decision": true,
+        "context": {"reason": "stale policy fallback permits emergency only", "policyId": "stale-fallback-emergency", "decisionId": "d-8840", "obligations": ["logDecision", "queueForReview"], "stalePolicy": true}
+      }
+    }
+  ]
+}
