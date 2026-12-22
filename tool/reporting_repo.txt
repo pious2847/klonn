@@ -1,0 +1,384 @@
+  // ---- Reporting and interoperability --------------------------------------
+  //
+  // Built-in report definitions seed on first use. Each generation writes an
+  // immutable `report_runs` snapshot; FHIR and DHIS2 exports are pure functions
+  // of the local record and are audited by digest. Exports never require a
+  // network: the caller receives the payload and decides where it goes.
+
+  static const List<Map<String, String>> builtInReports = [
+    {'code': 'waiting_time', 'name': 'Waiting times', 'kind': 'operational',
+      'description': 'Queue arrivals, calls and average wait by status'},
+    {'code': 'lab_tat', 'name': 'Lab turnaround', 'kind': 'operational',
+      'description': 'Specimen receipt to result release times'},
+    {'code': 'occupancy', 'name': 'Bed occupancy', 'kind': 'operational',
+      'description': 'Current admitted patients and available beds'},
+    {'code': 'morbidity', 'name': 'Morbidity snapshot', 'kind': 'clinical',
+      'description': 'Problem-list counts by ICD-10 code'},
+    {'code': 'programme_activity', 'name': 'Programme activity', 'kind': 'clinical',
+      'description': 'Active plan and enrolment counts by disease programme'},
+    {'code': 'pharmacy_stock', 'name': 'Pharmacy stock', 'kind': 'operational',
+      'description': 'Usable, quarantined and expiring stock by drug'},
+  ];
+
+  Future<void> ensureReportDefinitions({String actor = 'system'}) async {
+    final db = await _database;
+    final now = _now();
+    for (final r in builtInReports) {
+      final existing = await db.query(
+        'report_definitions', where: 'code = ?', whereArgs: [r['code']], limit: 1,
+      );
+      if (existing.isNotEmpty) continue;
+      await db.insert('report_definitions', {
+        'id': const Uuid().v4(), 'org_id': 'org-1', 'code': r['code'],
+        'name': r['name'], 'kind': r['kind'], 'description': r['description'],
+        'status': 'active', 'created_by': actor, 'version': 1,
+        'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+      });
+    }
+  }
+
+  Future<List<ReportDefinition>> reportDefinitions() async {
+    await ensureReportDefinitions();
+    final db = await _database;
+    final rows = await db.query('report_definitions', orderBy: 'name COLLATE NOCASE');
+    return rows.map(ReportDefinition.fromMap).toList();
+  }
+
+  /// Generate a report for the optional [from]/[to] window (ISO dates). The
+  /// result is stored as an immutable run; the same computation is returned.
+  Future<ReportRun> generateReport({
+    required String code,
+    String? from,
+    String? to,
+    required String generatedBy,
+  }) async {
+    await ensureReportDefinitions();
+    final db = await _database;
+    final defRows = await db.query(
+      'report_definitions', where: 'code = ?', whereArgs: [code], limit: 1,
+    );
+    if (defRows.isEmpty) throw StateError('Unknown report code $code');
+    final def = ReportDefinition.fromMap(defRows.first);
+    final now = DateTime.now();
+    final start = from ?? DateTime(now.year, now.month, 1).toIso8601String().substring(0, 10);
+    final end = to ?? now.toIso8601String().substring(0, 10);
+    if (DateTime.tryParse(start) == null || DateTime.tryParse(end) == null) {
+      throw StateError('Report dates must be valid ISO dates');
+    }
+    if (DateTime.parse(end).isBefore(DateTime.parse(start))) {
+      throw StateError('The report period cannot end before it starts');
+    }
+    bool inWindow(String? at) {
+      if (at == null || at.isEmpty) return false;
+      final d = DateTime.tryParse(at);
+      if (d == null) return false;
+      final day = d.toIso8601String().substring(0, 10);
+      return day.compareTo(start) >= 0 && day.compareTo(end) <= 0;
+    }
+
+    final result = <String, dynamic>{};
+    String summary;
+    switch (code) {
+      case 'waiting_time':
+        final rows = await db.query('queue_entries');
+        final window = rows.where((e) => inWindow(e['created_at'] as String?)).toList();
+        var totalWait = 0;
+        var counted = 0;
+        final byStatus = <String, int>{};
+        for (final e in window) {
+          final status = e['status'] as String? ?? '';
+          byStatus[status] = (byStatus[status] ?? 0) + 1;
+          final created = DateTime.tryParse(e['created_at'] as String? ?? '');
+          final called = DateTime.tryParse(e['called_at'] as String? ?? '');
+          if (created != null && called != null) {
+            totalWait += called.difference(created).inMinutes;
+            counted++;
+          }
+        }
+        result['by_status'] = byStatus;
+        result['arrivals'] = window.length;
+        result['average_wait_minutes'] = counted == 0 ? 0 : (totalWait / counted).round();
+        summary = '${window.length} arrivals · avg wait '
+            '${counted == 0 ? 0 : (totalWait / counted).round()} min';
+      case 'lab_tat':
+        final rows = await db.query('lab_results');
+        final window = rows.where((r) => inWindow(r['resulted_at'] as String?)).toList();
+        final specimens = await db.query('lab_specimens');
+        final bySpec = {for (final s in specimens) s['id']: s};
+        final tats = <int>[];
+        for (final r in window) {
+          final spec = bySpec[r['specimen_id']];
+          final received = DateTime.tryParse(spec?['accessioned_at'] as String? ?? '');
+          final resulted = DateTime.tryParse(r['resulted_at'] as String? ?? '');
+          if (received != null && resulted != null) {
+            tats.add(resulted.difference(received).inMinutes);
+          }
+        }
+        tats.sort();
+        final median = tats.isEmpty ? 0 : tats[tats.length ~/ 2];
+        result['results'] = window.length;
+        result['turnaround_count'] = tats.length;
+        result['median_minutes'] = median;
+        summary = '${window.length} results · median TAT $median min';
+      case 'occupancy':
+        final rows = await db.query('admissions');
+        final active = rows.where((a) => a['status'] == 'admitted').length;
+        final total = rows.length;
+        result['admitted'] = active;
+        result['total_admissions'] = total;
+        result['occupancy_percent'] = total == 0 ? 0 : ((active / total) * 100).round();
+        summary = '$active active · ${total == 0 ? 0 : ((active / total) * 100).round()}% occupancy';
+      case 'morbidity':
+        final rows = await db.query('problem_list');
+        final counts = <String, int>{};
+        for (final r in rows) {
+          if (!inWindow(r['created_at'] as String?)) continue;
+          final code = r['icd_code'] as String? ?? 'unclassified';
+          counts[code] = (counts[code] ?? 0) + 1;
+        }
+        final sorted = counts.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        result['by_icd'] = {for (final e in sorted) e.key: e.value};
+        result['total_problems'] = sorted.fold<int>(0, (s, e) => s + e.value);
+        summary = '${result['total_problems']} problems · ${sorted.length} codes';
+      case 'programme_activity':
+        final plans = await db.query('care_plans', where: "status = 'active'");
+        final enrolments = await db.query('programme_enrolments', where: "status = 'active'");
+        final byProgramme = <String, int>{};
+        for (final p in plans) {
+          final id = p['programme_id'] as String? ?? 'general';
+          byProgramme[id] = (byProgramme[id] ?? 0) + 1;
+        }
+        final byEnrolment = <String, int>{};
+        for (final e in enrolments) {
+          final id = e['programme_id'] as String? ?? 'general';
+          byEnrolment[id] = (byEnrolment[id] ?? 0) + 1;
+        }
+        result['active_plans_by_programme'] = byProgramme;
+        result['active_enrolments_by_programme'] = byEnrolment;
+        summary = '${plans.length} active plans · ${enrolments.length} enrolments';
+      case 'pharmacy_stock':
+        final batches = await db.query('stock_batches');
+        final drugs = await db.query('formulary_items');
+        final names = {for (final d in drugs) d['id']: d['name'] as String? ?? 'Unknown'};
+        final byDrug = <String, Map<String, int>>{};
+        for (final b in batches) {
+          final id = b['formulary_id'] as String? ?? '';
+          final entry = byDrug.putIfAbsent(names[id] ?? id, () => <String, int>{});
+          final status = b['status'] as String? ?? 'available';
+          entry[status] = (entry[status] ?? 0) + ((b['quantity_on_hand'] as int?) ?? 0);
+        }
+        result['by_drug_status'] = byDrug;
+        summary = '${batches.length} batches · ${drugs.length} formulary items';
+      default:
+        throw StateError('Report $code is not implemented');
+    }
+
+    final id = const Uuid().v4();
+    final at = _now();
+    final json = jsonEncode(result);
+    await db.insert('report_runs', {
+      'id': id, 'org_id': 'org-1', 'definition_id': def.id,
+      'report_code': code, 'title': def.name,
+      'period_from': start, 'period_to': end,
+      'parameters': jsonEncode({'from': start, 'to': end}),
+      'result_json': json, 'summary': summary,
+      'generated_by': generatedBy, 'generated_at': at,
+      'version': 1, 'created_at': at, 'updated_at': at, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: generatedBy, action: 'report_generated', patientId: '',
+      reason: '${def.name}: $summary',
+      context: {'report_run_id': id, 'code': code},
+    );
+    return (await db.query(
+      'report_runs', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(ReportRun.fromMap).first;
+  }
+
+  Future<List<ReportRun>> reportRuns({String? code}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'report_runs',
+      where: code == null ? null : 'report_code = ?',
+      whereArgs: code == null ? null : [code],
+      orderBy: 'generated_at DESC, rowid DESC',
+    );
+    return rows.map(ReportRun.fromMap).toList();
+  }
+
+  /// Minimal, deterministic FHIR R4 patient summary bundle. Works offline and
+  /// contains no design-system or transport assumptions.
+  Future<Map<String, dynamic>> fhirPatientSummary(String patientId) async {
+    final p = await patient(patientId);
+    if (p == null) throw StateError('Patient $patientId does not exist');
+    final problems = await problemsFor(patientId);
+    final vitals = await vitalsFor(patientId);
+    final notes = await notesFor(patientId);
+    final entries = <Map<String, dynamic>>[];
+    entries.add({
+      'resource': {
+        'resourceType': 'Patient',
+        'id': p.id,
+        'identifier': [{'system': 'urn:klonn:mrn', 'value': p.mrn}],
+        'name': [{'text': p.fullName}],
+        if (p.sex.isNotEmpty) 'gender': p.sex == 'F' ? 'female' : p.sex == 'M' ? 'male' : 'unknown',
+        'birthDate': p.dob,
+      },
+    });
+    for (final pr in problems) {
+      entries.add({
+        'resource': {
+          'resourceType': 'Condition',
+          'id': 'condition-${pr.id}',
+          'subject': {'reference': 'Patient/${p.id}'},
+          'code': {
+            'coding': [{
+              'system': 'http://hl7.org/fhir/sid/icd-10',
+              'code': pr.icdCode,
+              'display': pr.description,
+            }],
+            'text': pr.description,
+          },
+          'clinicalStatus': {
+            'coding': [{
+              'system': 'http://terminology.hl7.org/CodeSystem/condition-clinical',
+              'code': pr.status,
+            }],
+          },
+          if (pr.onsetDate.isNotEmpty) 'onsetDateTime': pr.onsetDate,
+        },
+      });
+    }
+    for (final v in vitals.take(20)) {
+      entries.add({
+        'resource': {
+          'resourceType': 'Observation',
+          'id': 'vitals-${v.id}',
+          'status': 'final',
+          'subject': {'reference': 'Patient/${p.id}'},
+          'effectiveDateTime': v.recordedAt,
+          'component': [
+            {'code': {'text': 'Systolic blood pressure'},
+              'valueQuantity': {'value': v.sys, 'unit': 'mmHg'}},
+            {'code': {'text': 'Diastolic blood pressure'},
+              'valueQuantity': {'value': v.dia, 'unit': 'mmHg'}},
+            {'code': {'text': 'Pulse'},
+              'valueQuantity': {'value': v.pulse, 'unit': '/min'}},
+            {'code': {'text': 'Temperature'},
+              'valueQuantity': {'value': v.temp, 'unit': 'Cel'}},
+            {'code': {'text': 'SpO2'},
+              'valueQuantity': {'value': v.spo2, 'unit': '%'}},
+          ],
+        },
+      });
+    }
+    for (final n in notes.where((n) => n.status == 'signed').take(20)) {
+      entries.add({
+        'resource': {
+          'resourceType': 'DocumentReference',
+          'id': 'note-${n.id}',
+          'status': 'current',
+          'subject': {'reference': 'Patient/${p.id}'},
+          'date': n.signedAt ?? n.createdAt,
+          'type': {'text': n.noteType},
+          'description': n.noteType,
+          'content': [{
+            'attachment': {
+              'contentType': 'text/plain',
+              'data': base64Encode(utf8.encode(n.body)),
+            },
+          }],
+        },
+      });
+    }
+    return {
+      'resourceType': 'Bundle',
+      'id': 'klonn-patient-${p.id}',
+      'type': 'document',
+      'timestamp': _now(),
+      'total': entries.length,
+      'entry': entries,
+    };
+  }
+
+  /// HMIS-style aggregate counts. Built for offline District Health
+  /// Information System (DHIS2) hand-offs; the payload is plain JSON.
+  Future<Map<String, dynamic>> dhis2Aggregate({String? from, String? to}) async {
+    final now = DateTime.now();
+    final start = from ?? DateTime(now.year, now.month, 1).toIso8601String().substring(0, 10);
+    final end = to ?? now.toIso8601String().substring(0, 10);
+    bool inWindow(String? at) {
+      if (at == null || at.isEmpty) return false;
+      final d = DateTime.tryParse(at);
+      if (d == null) return false;
+      final day = d.toIso8601String().substring(0, 10);
+      return day.compareTo(start) >= 0 && day.compareTo(end) <= 0;
+    }
+    final db = await _database;
+    final patients = await db.query('patients');
+    final encounters = await db.query('encounters');
+    final admissions = await db.query('admissions');
+    final results = await db.query('lab_results');
+    final dispensed = await db.query('dispensations');
+    final notes = await db.query('clinical_notes');
+    final dataValues = <Map<String, dynamic>>[
+      {'dataElement': 'KL-REG-TOTAL', 'value': patients.length},
+      {'dataElement': 'KL-VISITS',
+        'value': encounters.where((e) => inWindow(e['started_at'] as String?)).length},
+      {'dataElement': 'KL-ADMISSIONS',
+        'value': admissions.where((a) => inWindow(a['admitted_at'] as String?)).length},
+      {'dataElement': 'KL-LAB-RESULTS',
+        'value': results.where((r) => inWindow(r['resulted_at'] as String?)).length},
+      {'dataElement': 'KL-DISPENSED',
+        'value': dispensed.where((d) => inWindow(d['dispensed_at'] as String?)).length},
+      {'dataElement': 'KL-NOTES',
+        'value': notes.where((n) => inWindow(n['created_at'] as String?)).length},
+    ];
+    return {
+      'dataSet': 'Klonn HMIS monthly',
+      'period': {'from': start, 'to': end},
+      'orgUnit': 'org-1',
+      'generatedAt': _now(),
+      'dataValues': dataValues,
+    };
+  }
+
+  Future<ExportEvent> recordExport({
+    required String format,
+    required String subject,
+    required Map<String, dynamic> payload,
+    required String actor,
+  }) async {
+    final encoded = jsonEncode(payload);
+    final digest = sha256Hex(utf8.encode(encoded));
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    final count = payload['total'] is int
+        ? payload['total'] as int
+        : (payload['dataValues'] is List
+            ? (payload['dataValues'] as List).length
+            : 0);
+    await db.insert('export_events', {
+      'id': id, 'org_id': 'org-1', 'format': format, 'subject': subject,
+      'resource_count': count, 'payload_sha256': digest,
+      'exported_by': actor, 'exported_at': now,
+      'version': 1, 'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'export_generated', patientId: '',
+      reason: '$format export: $subject',
+      context: {'export_id': id, 'sha256': digest, 'count': count},
+    );
+    return (await db.query(
+      'export_events', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(ExportEvent.fromMap).first;
+  }
+
+  Future<List<ExportEvent>> exportEvents() async {
+    final db = await _database;
+    final rows = await db.query('export_events', orderBy: 'exported_at DESC, rowid DESC');
+    return rows.map(ExportEvent.fromMap).toList();
+  }
+

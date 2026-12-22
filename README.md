@@ -32,12 +32,12 @@ Klonn/
 │  ├─ main.dart                 Provider + AppState entry
 │  ├─ theme/klonn_theme.dart    "calm clinical premium" palette + type
 │  ├─ design/                   blended tokens, panels, stat strips, KDataTable
-│  ├─ data/                     SQLite schema + repository (v16)
+│  ├─ data/                     SQLite schema + repository (v22)
 │  ├─ domain/models.dart        clinical record, billing and conflict models
 │  ├─ authz/                    Dart port of the validated policy engine
 │  ├─ conflict/                 registry-backed conflict arbiter (advisory only)
 │  ├─ features/                 dashboard, patients, triage, adt, orders, meds, lab, billing, conflicts, sync, access, audit, users, entitlement, settings
-│  ├─ models/                   NavItem, RoleProfile, navigation catalogue
+│  ├─ models/                   NavItem, RoleProfile, navigation catalogue, live-assignment nav entitlement
 │  ├─ state/app_state.dart      role, page, expiry, collapse, guide-once
 │  ├─ widgets/klonn_rail.dart   collapsible sidebar; collapsed shows icon + tooltip
 │  ├─ widgets/guide_dialog.dart first-run onboarding + re-openable quick guide
@@ -67,6 +67,10 @@ flutter run -d windows
 `flutter analyze` must report no issues before a change is offered as done.
 `test/navigation_smoke_test.dart` opens every module in one session and must
 stay green — it guards against widget-tree crashes on navigation.
+
+The Windows window opens centred on the monitor's work area (taskbar excluded)
+rather than at the top-left corner; placement is handled in
+`windows/runner/main.cpp`.
 
 ## Keyboard
 
@@ -127,6 +131,11 @@ stay green — it guards against widget-tree crashes on navigation.
   reason-required discontinue/cancel; reusable order sets; and a bounded
   offline interaction catalogue that advises but never silently blocks a
   prescriber. Every transition is attributed, audited and on the chart timeline.
+- **Nursing depth (v17)** — refused and withheld doses with a reason, IV therapy
+  with a running → stopped state, signed nursing notes with reasoned amendments,
+  shift handover with acknowledgement, structured risk assessments with
+  computed bands, and fluid balance with derived net totals. All attributed,
+  audited and append-only.
 - **Access & Roles** exposes dry-run context controls (purpose of use, MFA,
   trusted device, stale policy) and a facility rule registry with 12 policies,
   each carrying a reproducible dry-run vector. A facility may toggle only
@@ -138,7 +147,7 @@ stay green — it guards against widget-tree crashes on navigation.
   permission overrides; a four-state entitlement engine where no commercial
   state can sign a user out or remove a clinical capability; runtime
   accessibility and layout settings that actually change the theme; and
-  verified 52-table backups with a guarded restore drill.
+  verified 58-table backups with a guarded restore drill.
 - **Durable audit trail** (`lib/audit/audit_chain.dart`, `features/audit/`) —
   append-only SQLite events with SHA-256 predecessor hashing, chain
   verification that detects edits and deletions, filters, detail view and a
@@ -146,9 +155,50 @@ stay green — it guards against widget-tree crashes on navigation.
   block a clinical decision.
 - **Scope honesty:** this is a foundation, not a complete hospital system. The
   definitive capability audit is `research/reports/FEATURE_GAP_ANALYSIS.html`;
-  `docs/PRODUCTION_PLAN.md` is the full-build contract. The implementation is
-  still under half of the target capability set after seven delivered slices.
-- **Live local database** (SQLite via FFI, schema v16) backs Command Center,
+  `docs/PRODUCTION_PLAN.md` is the full-build contract;
+  `docs/HOSPITAL_ORGANISATION_PATH.md` is the agreed direction for adding the
+  hospital/department/ward/employee spine. The implementation is still under
+  half of the target capability set after eight delivered slices.
+- **Organisation spine (v22)** — configurable departments, units/wards,
+  positions, employees and time-bounded assignments, plus shift templates,
+  rosters and shift assignments. The Organisation screen shows the real
+  facility → department → ward → position → employee tree and distinguishes
+  the administrative reporting line from the clinical one. Bespoke vector
+  glyphs in `lib/design/org_glyphs.dart` keep the interface crisp without an
+  external icon dependency.
+- **Duty roster** — a week grid of configured shifts with real assignments.
+  The "Acting as" selector builds the authorization graph from live employee
+  assignments, so an in-charge or delegated nurse can edit while a staff nurse
+  sees a read-only roster. Legacy ward text is backfilled to real unit IDs
+  without overwriting staff corrections.
+- **Facilities & assets (v21)** — buildings → floors → rooms linked to units,
+  a medical equipment register, maintenance requests and an explicit bed
+  readiness lifecycle (awaiting cleaning → cleaning → inspected → available).
+  Discharge never releases a bed directly; every transition is logged.
+- **Organisation setup** — departments and units can be created, edited and
+  deactivated in the app. The capability is gated by a held head/director
+  position through `manageOrganisation`, not by a hardcoded role name.
+- **Procurement & finance depth (v22)** — suppliers, stores, cost centres,
+  chart of accounts, requisition approval, purchase orders and goods receipt.
+  Receiving an order creates a GRN in the existing pharmacy stock tables and
+  posts a balanced journal entry. Approval is gated by a held head/director
+  position, not by a hardcoded role name.
+- **Hospital-aligned shell** — navigation follows service lines (Care Delivery,
+  Workforce & Facilities, Finance, Governance & System) and the rail menu is
+  derived from the incumbent's live assignment (job title, configured unit
+  type, held position, delegation), so a transfer or acting-in-charge grant
+  changes the visible service line as well as authorization. A facility →
+  department → ward context strip is visible
+  in every module and feeds the authorization scope and audit event. The
+  **Ward Board** is a real unit-scoped surface: census, bed state, on-duty
+  team, roster status and shift operations. Its shift workflow enforces
+  `open → named handover → named acknowledgement` from the active in-charge
+  assignment, with every transition recorded in the hash-chained audit log.
+  Bed-day charges are captured automatically from the ward census to the
+  unit's cost centre, are idempotent per encounter/day, and flow into the
+  finance ledger's double-entry journal. Patient search is backed by the
+  repository rather than a placeholder toast.
+- **Live local database** (SQLite via FFI, schema v25) backs Command Center,
   Patients, ADT, Orders, Medication Admin, Lab Results, Billing & Claims,
   Conflict Review, Sync & Nodes and Access & Roles. Billing supports charge capture, NHIA/NHIS
   claim fields, a validated claim workflow and an inspectable local export

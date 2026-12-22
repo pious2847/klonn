@@ -26,12 +26,23 @@ Future<AppRepository> resetAndSeed() async {
     'vault_config', 'vault_events',
     'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
     'dispensations', 'stock_events', 'controlled_drug_register',
+    'nursing_dose_events', 'iv_records', 'nursing_notes', 'shift_handovers',
+    'risk_assessments', 'fluid_balance',
     'medication_orders', 'medication_order_events', 'order_sets',
     'order_set_items', 'interaction_rules',
     'appointments',
     'queue_entries', 'consents', 'patient_identifiers',
     'patient_aliases', 'merge_history',
     'beds', 'allergies', 'patients', 'staff', 'facilities', 'organizations',
+    'shift_assignments', 'shift_rosters', 'shift_templates',
+    'employee_assignments', 'employees', 'positions', 'units', 'departments',
+    'cleaning_logs', 'cleaning_schedules', 'maintenance_requests',
+    'medical_equipment', 'rooms', 'floors', 'buildings',
+    'journal_entry_lines', 'journal_entries', 'purchase_order_lines',
+    'purchase_orders', 'requisition_items', 'purchase_requisitions',
+    'chart_of_accounts', 'cost_centres', 'stores', 'suppliers',
+    'delegated_permissions', 'quality_indicators', 'incident_reports',
+    'notifications', 'ward_shift_sessions', 'bed_day_captures',
   ]) {
     await db.delete(table);
   }

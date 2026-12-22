@@ -2460,6 +2460,467 @@ class AppRepository {
     return rows.map(InteractionRule.fromMap).toList();
   }
 
+  // ---- Nursing depth --------------------------------------------------------
+  //
+  // Refused/withheld doses, IV therapy, signed nursing notes, shift handover,
+  // risk assessments and fluid balance. Everything is attributed and mirrored to
+  // the durable audit chain. A refused dose is never deleted or rewritten.
+
+  Future<Map<String, dynamic>> _requirePatientRow(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'patients', where: 'id = ?', whereArgs: [patientId], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Patient $patientId does not exist');
+    return rows.first;
+  }
+
+  static const Map<String, List<double>> _riskBands = {
+    'falls': [16.0, 26.0],
+    'pressure': [5.0, 11.0],
+    'news2': [3.0, 5.0],
+    'vte': [3.0, 6.0],
+    'nutrition': [4.0, 7.0],
+    'ewscore': [3.0, 5.0],
+  };
+
+  /// Compute a risk band from a raw score. Unknown instruments are treated as
+  /// low band unless the score is high, so a new assessment type never throws.
+  static String riskCategory(String type, int score) {
+    final bands = _riskBands[type];
+    if (bands == null) return score >= 7 ? 'high' : score >= 4 ? 'moderate' : 'low';
+    if (score >= bands[1]) return 'high';
+    if (score >= bands[0]) return 'moderate';
+    return 'low';
+  }
+
+  Future<NursingDoseEvent> recordDoseEvent({
+    required String patientId,
+    required String drugName,
+    required String action,
+    required String reason,
+    String? administrationId,
+    String witness = '',
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    const allowed = {'withheld', 'refused', 'self_administered'};
+    if (!allowed.contains(action)) {
+      throw StateError('Unknown dose event action $action');
+    }
+    if (drugName.trim().isEmpty) throw StateError('A drug name is required');
+    if (reason.trim().isEmpty) throw StateError('A reason is required');
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('nursing_dose_events', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'administration_id': administrationId, 'drug_name': drugName.trim(),
+      'action': action, 'reason': reason.trim(), 'witness': witness.trim(),
+      'actor': actor, 'occurred_at': now, 'version': 1,
+      'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'dose_$action', patientId: patientId,
+      reason: reason.trim(),
+      context: {'dose_event_id': id, 'drug': drugName.trim(),
+        'administration_id': administrationId},
+    );
+    return (await db.query(
+      'nursing_dose_events', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(NursingDoseEvent.fromMap).first;
+  }
+
+  Future<List<NursingDoseEvent>> doseEvents(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'nursing_dose_events', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: 'occurred_at DESC, rowid DESC',
+    );
+    return rows.map(NursingDoseEvent.fromMap).toList();
+  }
+
+  Future<IvRecord> startIv({
+    required String patientId,
+    required String solution,
+    double rateMlPerHour = 0,
+    String additive = '',
+    String site = '',
+    String notes = '',
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    if (solution.trim().isEmpty) throw StateError('A solution is required');
+    if (rateMlPerHour < 0) throw StateError('Rate cannot be negative');
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('iv_records', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'solution': solution.trim(), 'additive': additive.trim(),
+      'rate_ml_per_hour': rateMlPerHour, 'site': site.trim(),
+      'started_at': now, 'status': 'running', 'started_by': actor,
+      'notes': notes.trim(), 'version': 1,
+      'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'iv_started', patientId: patientId,
+      reason: 'Started IV ${solution.trim()} at $rateMlPerHour ml/h',
+      context: {'iv_id': id},
+    );
+    return (await db.query(
+      'iv_records', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(IvRecord.fromMap).first;
+  }
+
+  Future<void> stopIv(
+    String ivId, {
+    required String reason,
+    required String actor,
+  }) async {
+    if (reason.trim().isEmpty) throw StateError('A stop reason is required');
+    final db = await _database;
+    final rows = await db.query(
+      'iv_records', where: 'id = ?', whereArgs: [ivId], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('IV record $ivId does not exist');
+    final iv = IvRecord.fromMap(rows.first);
+    if (!iv.isRunning) throw StateError('The IV is already stopped');
+    final now = _now();
+    await db.update('iv_records', {
+      'status': 'stopped', 'stopped_at': now, 'stopped_by': actor,
+      'stop_reason': reason.trim(), 'updated_at': now,
+      'version': ((rows.first['version'] as int?) ?? 1) + 1,
+    }, where: 'id = ? and status = ?', whereArgs: [ivId, 'running']);
+    await logClinicalAction(
+      actor: actor, action: 'iv_stopped', patientId: iv.patientId,
+      reason: reason.trim(), context: {'iv_id': ivId},
+    );
+  }
+
+  Future<List<IvRecord>> ivRecords(String patientId, {bool runningOnly = false}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'iv_records',
+      where: runningOnly
+          ? 'patient_id = ? AND status = ?'
+          : 'patient_id = ?',
+      whereArgs: runningOnly ? [patientId, 'running'] : [patientId],
+      orderBy: 'started_at DESC, rowid DESC',
+    );
+    return rows.map(IvRecord.fromMap).toList();
+  }
+
+  Future<NursingNote> createNursingNote({
+    required String patientId,
+    String noteType = 'progress',
+    String assessment = '',
+    String intervention = '',
+    String response = '',
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    if (assessment.trim().isEmpty && intervention.trim().isEmpty) {
+      throw StateError('A nursing note needs an assessment or intervention');
+    }
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('nursing_notes', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'note_type': noteType, 'assessment': assessment.trim(),
+      'intervention': intervention.trim(), 'response': response.trim(),
+      'status': 'draft', 'authored_by': actor, 'authored_at': now,
+      'version': 1, 'created_at': now, 'updated_at': now,
+      'origin_node': 'WS-04',
+    });
+    return (await db.query(
+      'nursing_notes', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(NursingNote.fromMap).first;
+  }
+
+  Future<void> updateNursingNoteDraft({
+    required String id,
+    String? assessment,
+    String? intervention,
+    String? response,
+  }) async {
+    final db = await _database;
+    final rows = await db.query(
+      'nursing_notes', where: 'id = ?', whereArgs: [id], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Nursing note $id does not exist');
+    if (rows.first['status'] != 'draft') {
+      throw StateError('Only draft nursing notes can be edited');
+    }
+    final next = {
+      'assessment': assessment?.trim() ?? rows.first['assessment'],
+      'intervention': intervention?.trim() ?? rows.first['intervention'],
+      'response': response?.trim() ?? rows.first['response'],
+      'updated_at': _now(),
+      'version': ((rows.first['version'] as int?) ?? 1) + 1,
+    };
+    if ((next['assessment'] as String).isEmpty &&
+        (next['intervention'] as String).isEmpty) {
+      throw StateError('A nursing note needs an assessment or intervention');
+    }
+    await db.update('nursing_notes', next,
+        where: 'id = ? and status = ?', whereArgs: [id, 'draft']);
+  }
+
+  Future<void> signNursingNote(String id, {required String actor}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'nursing_notes', where: 'id = ?', whereArgs: [id], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Nursing note $id does not exist');
+    if (rows.first['status'] != 'draft') {
+      throw StateError('Only draft nursing notes can be signed');
+    }
+    final now = _now();
+    await db.update('nursing_notes', {
+      'status': 'signed', 'signed_by': actor, 'signed_at': now,
+      'updated_at': now, 'version': ((rows.first['version'] as int?) ?? 1) + 1,
+    }, where: 'id = ? and status = ?', whereArgs: [id, 'draft']);
+    await logClinicalAction(
+      actor: actor, action: 'nursing_note_signed',
+      patientId: rows.first['patient_id'] as String,
+      reason: 'Signed nursing note', context: {'note_id': id},
+    );
+  }
+
+  Future<NursingNote> amendNursingNote({
+    required String id,
+    required String assessment,
+    required String intervention,
+    required String response,
+    required String reason,
+    required String actor,
+  }) async {
+    if (reason.trim().isEmpty) throw StateError('An amendment needs a reason');
+    final db = await _database;
+    final rows = await db.query(
+      'nursing_notes', where: 'id = ?', whereArgs: [id], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Nursing note $id does not exist');
+    if (rows.first['status'] != 'signed') {
+      throw StateError('Only signed nursing notes can be amended');
+    }
+    final patientId = rows.first['patient_id'] as String;
+    final newId = const Uuid().v4();
+    final now = _now();
+    await db.insert('nursing_notes', {
+      'id': newId, 'org_id': 'org-1', 'patient_id': patientId,
+      'note_type': rows.first['note_type'],
+      'assessment': assessment.trim(), 'intervention': intervention.trim(),
+      'response': response.trim(), 'status': 'signed',
+      'authored_by': actor, 'authored_at': now,
+      'signed_by': actor, 'signed_at': now,
+      'amendment_of': id, 'amendment_reason': reason.trim(),
+      'version': 1, 'created_at': now, 'updated_at': now,
+      'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'nursing_note_amended', patientId: patientId,
+      reason: reason.trim(),
+      context: {'note_id': id, 'amendment_id': newId},
+    );
+    return (await db.query(
+      'nursing_notes', where: 'id = ?', whereArgs: [newId], limit: 1,
+    )).map(NursingNote.fromMap).first;
+  }
+
+  Future<List<NursingNote>> nursingNotes(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'nursing_notes', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: 'authored_at DESC, rowid DESC',
+    );
+    return rows.map(NursingNote.fromMap).toList();
+  }
+
+  Future<ShiftHandover> createShiftHandover({
+    required String patientId,
+    required String shift,
+    required String handoverFrom,
+    String handoverTo = '',
+    required String summary,
+    String pendingTasks = '',
+    String risks = '',
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    if (shift.trim().isEmpty) throw StateError('A shift is required');
+    if (summary.trim().isEmpty) throw StateError('A handover summary is required');
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('shift_handovers', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'shift': shift.trim(), 'handover_from': handoverFrom.trim(),
+      'handover_to': handoverTo.trim(), 'summary': summary.trim(),
+      'pending_tasks': pendingTasks.trim(), 'risks': risks.trim(),
+      'status': 'open', 'created_by': actor, 'created_at': now,
+      'version': 1, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'shift_handover_created', patientId: patientId,
+      reason: 'Created handover for ${shift.trim()}',
+      context: {'handover_id': id},
+    );
+    return (await db.query(
+      'shift_handovers', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(ShiftHandover.fromMap).first;
+  }
+
+  Future<void> acknowledgeHandover(String id, {required String actor}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'shift_handovers', where: 'id = ?', whereArgs: [id], limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Handover $id does not exist');
+    if (rows.first['status'] != 'open') {
+      throw StateError('The handover is already acknowledged');
+    }
+    final now = _now();
+    await db.update('shift_handovers', {
+      'status': 'acknowledged', 'acknowledged_by': actor,
+      'acknowledged_at': now, 'updated_at': now,
+      'version': ((rows.first['version'] as int?) ?? 1) + 1,
+    }, where: 'id = ? and status = ?', whereArgs: [id, 'open']);
+    await logClinicalAction(
+      actor: actor, action: 'shift_handover_acknowledged',
+      patientId: rows.first['patient_id'] as String,
+      reason: 'Acknowledged handover', context: {'handover_id': id},
+    );
+  }
+
+  Future<List<ShiftHandover>> handovers(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'shift_handovers', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: 'created_at DESC, rowid DESC',
+    );
+    return rows.map(ShiftHandover.fromMap).toList();
+  }
+
+  Future<RiskAssessment> recordRiskAssessment({
+    required String patientId,
+    required String assessmentType,
+    required int score,
+    String findings = '',
+    String actions = '',
+    String? nextReviewAt,
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    if (assessmentType.trim().isEmpty) {
+      throw StateError('An assessment type is required');
+    }
+    if (score < 0) throw StateError('A score cannot be negative');
+    if (nextReviewAt != null && DateTime.tryParse(nextReviewAt) == null) {
+      throw StateError('Review date must be valid');
+    }
+    final type = assessmentType.trim();
+    final category = riskCategory(type, score);
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('risk_assessments', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'assessment_type': type, 'score': score, 'category': category,
+      'findings': findings.trim(), 'actions': actions.trim(),
+      'assessed_by': actor, 'assessed_at': now,
+      'next_review_at': nextReviewAt, 'version': 1,
+      'created_at': now, 'updated_at': now, 'origin_node': 'WS-04',
+    });
+    await logClinicalAction(
+      actor: actor, action: 'risk_assessed', patientId: patientId,
+      reason: '$type score $score ($category)',
+      context: {'risk_id': id, 'category': category},
+    );
+    return (await db.query(
+      'risk_assessments', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(RiskAssessment.fromMap).first;
+  }
+
+  Future<List<RiskAssessment>> riskAssessments(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'risk_assessments', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: 'assessed_at DESC, rowid DESC',
+    );
+    return rows.map(RiskAssessment.fromMap).toList();
+  }
+
+  Future<FluidBalanceEntry> recordFluidEntry({
+    required String patientId,
+    int intakeMl = 0,
+    int outputMl = 0,
+    String fluidType = '',
+    String route = 'oral',
+    String note = '',
+    required String actor,
+  }) async {
+    await _requirePatientRow(patientId);
+    if (intakeMl < 0 || outputMl < 0) {
+      throw StateError('Fluid volumes cannot be negative');
+    }
+    if (intakeMl == 0 && outputMl == 0) {
+      throw StateError('A fluid entry needs an intake or output volume');
+    }
+    final db = await _database;
+    final id = const Uuid().v4();
+    final now = _now();
+    await db.insert('fluid_balance', {
+      'id': id, 'org_id': 'org-1', 'patient_id': patientId,
+      'intake_ml': intakeMl, 'output_ml': outputMl,
+      'fluid_type': fluidType.trim(),
+      'route': route.trim().isEmpty ? 'oral' : route.trim(),
+      'balance_note': note.trim(), 'recorded_by': actor,
+      'recorded_at': now, 'version': 1, 'created_at': now,
+      'updated_at': now, 'origin_node': 'WS-04',
+    });
+    return (await db.query(
+      'fluid_balance', where: 'id = ?', whereArgs: [id], limit: 1,
+    )).map(FluidBalanceEntry.fromMap).first;
+  }
+
+  Future<List<FluidBalanceEntry>> fluidEntries(String patientId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'fluid_balance', where: 'patient_id = ?', whereArgs: [patientId],
+      orderBy: 'recorded_at DESC, rowid DESC',
+    );
+    return rows.map(FluidBalanceEntry.fromMap).toList();
+  }
+
+  /// Per-patient nursing summary for the worklist. Net fluid is derived from
+  /// the entries, never stored on the patient.
+  Future<List<NursingView>> nursingViews() async {
+    final db = await _database;
+    final people = await patients();
+    final ivs = await db.query('iv_records', where: "status = 'running'");
+    final hand = await db.query('shift_handovers', where: "status = 'open'");
+    final risks = await db.query('risk_assessments', where: "category = 'high'");
+    final fluid = await db.query('fluid_balance');
+    final views = <NursingView>[];
+    for (final p in people) {
+      final net = fluid
+          .where((e) => e['patient_id'] == p.id)
+          .fold<int>(0, (sum, e) =>
+              sum + ((e['intake_ml'] as int?) ?? 0) - ((e['output_ml'] as int?) ?? 0));
+      views.add(NursingView(
+        patient: p,
+        runningIv: ivs.where((e) => e['patient_id'] == p.id).length,
+        openHandovers: hand.where((e) => e['patient_id'] == p.id).length,
+        netFluid: net,
+        highRisks: risks.where((e) => e['patient_id'] == p.id).length,
+      ));
+    }
+    return views;
+  }
+
   // ---- Pharmacy formulary, FEFO stock and dispensing ----------------------
   //
   // Stock is never silently deleted. Every quantity change appends a
@@ -4336,6 +4797,23 @@ class AppRepository {
     return rows.map(BedView.fromMap).toList();
   }
 
+  /// Beds belonging to a configured ward/unit, with their current occupant.
+  /// The unit is the authoritative key; the legacy ward label is display only.
+  Future<List<BedView>> bedsForUnit(String unitId) async {
+    final db = await _database;
+    final rows = await db.rawQuery('''
+      SELECT b.id, b.ward, b.label, b.status, b.patient_id, b.encounter_id,
+             p.first_name || ' ' || p.last_name AS patient_name,
+             p.mrn, e.encounter_type, e.admitted_at
+      FROM beds b
+      LEFT JOIN patients p ON p.id = b.patient_id
+      LEFT JOIN encounters e ON e.id = b.encounter_id
+      WHERE b.unit_id = ?
+      ORDER BY b.label ASC
+    ''', [unitId]);
+    return rows.map(BedView.fromMap).toList();
+  }
+
   /// Seed beds (24 across Medical/Surgical) if none exist.
   Future<void> seedBeds() async {
     final db = await _database;
@@ -5059,6 +5537,8 @@ class AppRepository {
     'vault_config', 'vault_events',
     'formulary_items', 'grn_sequence', 'stock_batches', 'goods_receipts',
     'dispensations', 'stock_events', 'controlled_drug_register',
+    'nursing_dose_events', 'iv_records', 'nursing_notes', 'shift_handovers',
+    'risk_assessments', 'fluid_balance',
     'medication_orders', 'medication_order_events', 'order_sets',
     'order_set_items', 'interaction_rules',
     'appointments', 'queue_entries', 'consents',

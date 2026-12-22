@@ -2668,3 +2668,343 @@ class MedicationOrderView {
 
   String get patientLabel => mrn.isEmpty ? patientName : '$patientName · $mrn';
 }
+
+/// A withheld or refused dose. Never deleted: the clinical fact that a dose
+/// was not given must survive audit and handover.
+class NursingDoseEvent {
+  final String id;
+  final String patientId;
+  final String? administrationId;
+  final String drugName;
+  final String action;
+  final String reason;
+  final String witness;
+  final String actor;
+  final String occurredAt;
+
+  const NursingDoseEvent({
+    required this.id, required this.patientId, required this.drugName,
+    required this.action, required this.reason, required this.actor,
+    required this.occurredAt, this.administrationId, this.witness = '',
+  });
+
+  factory NursingDoseEvent.fromMap(Map<String, dynamic> m) => NursingDoseEvent(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        administrationId: m['administration_id'] as String?,
+        drugName: m['drug_name'] as String? ?? '',
+        action: m['action'] as String? ?? '',
+        reason: m['reason'] as String? ?? '',
+        witness: m['witness'] as String? ?? '',
+        actor: m['actor'] as String? ?? '',
+        occurredAt: m['occurred_at'] as String? ?? '',
+      );
+}
+
+/// An IV therapy record with an explicit running/stopped state.
+class IvRecord {
+  final String id;
+  final String patientId;
+  final String solution;
+  final String additive;
+  final double rateMlPerHour;
+  final String site;
+  final String startedAt;
+  final String status;
+  final String? stoppedAt;
+  final String? stoppedBy;
+  final String? stopReason;
+  final String startedBy;
+  final String notes;
+
+  const IvRecord({
+    required this.id, required this.patientId, required this.solution,
+    required this.startedAt, required this.startedBy,
+    this.additive = '', this.rateMlPerHour = 0, this.site = '',
+    this.status = 'running', this.stoppedAt, this.stoppedBy,
+    this.stopReason, this.notes = '',
+  });
+
+  bool get isRunning => status == 'running';
+
+  factory IvRecord.fromMap(Map<String, dynamic> m) => IvRecord(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        solution: m['solution'] as String? ?? '',
+        additive: m['additive'] as String? ?? '',
+        rateMlPerHour: (m['rate_ml_per_hour'] as num?)?.toDouble() ?? 0,
+        site: m['site'] as String? ?? '',
+        startedAt: m['started_at'] as String? ?? '',
+        status: m['status'] as String? ?? 'running',
+        stoppedAt: m['stopped_at'] as String?,
+        stoppedBy: m['stopped_by'] as String?,
+        stopReason: m['stop_reason'] as String?,
+        startedBy: m['started_by'] as String? ?? '',
+        notes: m['notes'] as String? ?? '',
+      );
+}
+
+/// A signed nursing note. Drafts can be edited; signed notes are immutable
+/// and can only be linked to by a reasoned amendment.
+class NursingNote {
+  final String id;
+  final String patientId;
+  final String noteType;
+  final String assessment;
+  final String intervention;
+  final String response;
+  final String status;
+  final String authoredBy;
+  final String authoredAt;
+  final String? signedBy;
+  final String? signedAt;
+  final String? amendmentOf;
+  final String? amendmentReason;
+
+  const NursingNote({
+    required this.id, required this.patientId, required this.authoredBy,
+    required this.authoredAt, this.noteType = 'progress',
+    this.assessment = '', this.intervention = '', this.response = '',
+    this.status = 'draft', this.signedBy, this.signedAt,
+    this.amendmentOf, this.amendmentReason,
+  });
+
+  bool get isSigned => status == 'signed';
+
+  factory NursingNote.fromMap(Map<String, dynamic> m) => NursingNote(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        noteType: m['note_type'] as String? ?? 'progress',
+        assessment: m['assessment'] as String? ?? '',
+        intervention: m['intervention'] as String? ?? '',
+        response: m['response'] as String? ?? '',
+        status: m['status'] as String? ?? 'draft',
+        authoredBy: m['authored_by'] as String? ?? '',
+        authoredAt: m['authored_at'] as String? ?? '',
+        signedBy: m['signed_by'] as String?,
+        signedAt: m['signed_at'] as String?,
+        amendmentOf: m['amendment_of'] as String?,
+        amendmentReason: m['amendment_reason'] as String?,
+      );
+}
+
+/// A shift handover with explicit acknowledgement.
+class ShiftHandover {
+  final String id;
+  final String patientId;
+  final String shift;
+  final String handoverFrom;
+  final String handoverTo;
+  final String summary;
+  final String pendingTasks;
+  final String risks;
+  final String status;
+  final String? acknowledgedBy;
+  final String? acknowledgedAt;
+  final String createdBy;
+  final String createdAt;
+
+  const ShiftHandover({
+    required this.id, required this.patientId, required this.shift,
+    required this.handoverFrom, required this.summary, required this.createdBy,
+    required this.createdAt, this.handoverTo = '', this.pendingTasks = '',
+    this.risks = '', this.status = 'open', this.acknowledgedBy,
+    this.acknowledgedAt,
+  });
+
+  bool get isAcknowledged => status == 'acknowledged';
+
+  factory ShiftHandover.fromMap(Map<String, dynamic> m) => ShiftHandover(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        shift: m['shift'] as String? ?? '',
+        handoverFrom: m['handover_from'] as String? ?? '',
+        handoverTo: m['handover_to'] as String? ?? '',
+        summary: m['summary'] as String? ?? '',
+        pendingTasks: m['pending_tasks'] as String? ?? '',
+        risks: m['risks'] as String? ?? '',
+        status: m['status'] as String? ?? 'open',
+        acknowledgedBy: m['acknowledged_by'] as String?,
+        acknowledgedAt: m['acknowledged_at'] as String?,
+        createdBy: m['created_by'] as String? ?? '',
+        createdAt: m['created_at'] as String? ?? '',
+      );
+}
+
+/// A structured risk assessment (falls, pressure, VTE, nutrition).
+class RiskAssessment {
+  final String id;
+  final String patientId;
+  final String assessmentType;
+  final int score;
+  final String category;
+  final String findings;
+  final String actions;
+  final String assessedBy;
+  final String assessedAt;
+  final String? nextReviewAt;
+
+  const RiskAssessment({
+    required this.id, required this.patientId, required this.assessmentType,
+    required this.score, required this.assessedBy, required this.assessedAt,
+    this.category = '', this.findings = '', this.actions = '',
+    this.nextReviewAt,
+  });
+
+  factory RiskAssessment.fromMap(Map<String, dynamic> m) => RiskAssessment(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        assessmentType: m['assessment_type'] as String? ?? '',
+        score: (m['score'] as int?) ?? 0,
+        category: m['category'] as String? ?? '',
+        findings: m['findings'] as String? ?? '',
+        actions: m['actions'] as String? ?? '',
+        assessedBy: m['assessed_by'] as String? ?? '',
+        assessedAt: m['assessed_at'] as String? ?? '',
+        nextReviewAt: m['next_review_at'] as String?,
+      );
+}
+
+/// One fluid-balance entry. Net balance is derived, never stored.
+class FluidBalanceEntry {
+  final String id;
+  final String patientId;
+  final int intakeMl;
+  final int outputMl;
+  final String fluidType;
+  final String route;
+  final String balanceNote;
+  final String recordedBy;
+  final String recordedAt;
+
+  const FluidBalanceEntry({
+    required this.id, required this.patientId, required this.recordedBy,
+    required this.recordedAt, this.intakeMl = 0, this.outputMl = 0,
+    this.fluidType = '', this.route = 'oral', this.balanceNote = '',
+  });
+
+  int get netMl => intakeMl - outputMl;
+
+  factory FluidBalanceEntry.fromMap(Map<String, dynamic> m) => FluidBalanceEntry(
+        id: m['id'] as String,
+        patientId: m['patient_id'] as String? ?? '',
+        intakeMl: (m['intake_ml'] as int?) ?? 0,
+        outputMl: (m['output_ml'] as int?) ?? 0,
+        fluidType: m['fluid_type'] as String? ?? '',
+        route: m['route'] as String? ?? 'oral',
+        balanceNote: m['balance_note'] as String? ?? '',
+        recordedBy: m['recorded_by'] as String? ?? '',
+        recordedAt: m['recorded_at'] as String? ?? '',
+      );
+}
+
+class NursingView {
+  final Patient patient;
+  final int runningIv;
+  final int openHandovers;
+  final int netFluid;
+  final int highRisks;
+
+  const NursingView({
+    required this.patient, this.runningIv = 0, this.openHandovers = 0,
+    this.netFluid = 0, this.highRisks = 0,
+  });
+}
+
+
+/// A saved report definition. Built-in definitions are seeded; custom ones can
+/// be added by authorised users. Runs are immutable snapshots.
+class ReportDefinition {
+  final String id;
+  final String code;
+  final String name;
+  final String kind;
+  final String description;
+  final String status;
+  final String createdBy;
+
+  const ReportDefinition({
+    required this.id, required this.code, required this.name,
+    this.kind = 'operational', this.description = '', this.status = 'active',
+    this.createdBy = '',
+  });
+
+  bool get isActive => status == 'active';
+
+  factory ReportDefinition.fromMap(Map<String, dynamic> m) => ReportDefinition(
+        id: m['id'] as String,
+        code: m['code'] as String? ?? '',
+        name: m['name'] as String? ?? '',
+        kind: m['kind'] as String? ?? 'operational',
+        description: m['description'] as String? ?? '',
+        status: m['status'] as String? ?? 'active',
+        createdBy: m['created_by'] as String? ?? '',
+      );
+}
+
+/// An immutable generated report snapshot. The JSON is stored verbatim so a
+/// report can be re-read and exported later without changing with live data.
+class ReportRun {
+  final String id;
+  final String? definitionId;
+  final String reportCode;
+  final String title;
+  final String periodFrom;
+  final String periodTo;
+  final String resultJson;
+  final String summary;
+  final String generatedBy;
+  final String generatedAt;
+
+  const ReportRun({
+    required this.id, required this.reportCode, required this.title,
+    required this.periodFrom, required this.periodTo,
+    required this.resultJson, required this.summary,
+    required this.generatedBy, required this.generatedAt,
+    this.definitionId,
+  });
+
+  Map<String, dynamic> get result =>
+      (jsonDecode(resultJson) as Map).cast<String, dynamic>();
+
+  factory ReportRun.fromMap(Map<String, dynamic> m) => ReportRun(
+        id: m['id'] as String,
+        definitionId: m['definition_id'] as String?,
+        reportCode: m['report_code'] as String? ?? '',
+        title: m['title'] as String? ?? '',
+        periodFrom: m['period_from'] as String? ?? '',
+        periodTo: m['period_to'] as String? ?? '',
+        resultJson: m['result_json'] as String? ?? '{}',
+        summary: m['summary'] as String? ?? '',
+        generatedBy: m['generated_by'] as String? ?? '',
+        generatedAt: m['generated_at'] as String? ?? '',
+      );
+}
+
+/// An audit row for a FHIR or DHIS2 export. The exported payload is not
+/// stored here, only its digest and size.
+class ExportEvent {
+  final String id;
+  final String format;
+  final String subject;
+  final int resourceCount;
+  final String payloadSha256;
+  final String exportedBy;
+  final String exportedAt;
+
+  const ExportEvent({
+    required this.id, required this.format, required this.exportedAt,
+    required this.exportedBy, this.subject = '', this.resourceCount = 0,
+    this.payloadSha256 = '',
+  });
+
+  factory ExportEvent.fromMap(Map<String, dynamic> m) => ExportEvent(
+        id: m['id'] as String,
+        format: m['format'] as String? ?? '',
+        subject: m['subject'] as String? ?? '',
+        resourceCount: (m['resource_count'] as int?) ?? 0,
+        payloadSha256: m['payload_sha256'] as String? ?? '',
+        exportedBy: m['exported_by'] as String? ?? '',
+        exportedAt: m['exported_at'] as String? ?? '',
+      );
+}

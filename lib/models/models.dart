@@ -27,6 +27,9 @@ class RoleProfile {
   final String initials;
   final String role;
   final String authzUserId; // maps to a user in the authorization graph
+  /// When set and hydrated from the organisation spine, live assignments
+  /// (unit, position, delegation) drive authority instead of the sample user.
+  final String? liveEmployeeId;
   final List<String> nav; // page ids this role can open
   final bool sensitive; // may view sensitive fields (legacy flag; decisions now come from the engine)
 
@@ -36,6 +39,7 @@ class RoleProfile {
     required this.initials,
     required this.role,
     required this.authzUserId,
+    this.liveEmployeeId,
     required this.nav,
     required this.sensitive,
   });

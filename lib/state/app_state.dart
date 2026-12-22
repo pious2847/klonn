@@ -5,11 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../authz/authz_engine.dart';
 import '../data/app_repository.dart';
+import '../data/organisation_repository.dart';
 import '../authz/authz_models.dart';
 import '../design/klonn_tokens.dart';
+import '../domain/organisation.dart';
 import '../entitlement/entitlement.dart';
 import '../models/models.dart';
 import '../models/nav_catalog.dart';
+import '../models/nav_entitlement.dart';
 
 /// One recorded authorization decision, shown in the Audit Log screen.
 class AuditEntry {
@@ -37,11 +40,18 @@ class AuditEntry {
 /// open, whether the licence is simulated-expired, sidebar collapse, whether
 /// the first-run guide has been seen, and the live authorization context.
 class AppState extends ChangeNotifier {
+  /// Roles are injectable so a facility can hydrate its own signed catalogue,
+  /// and so the navigation smoke test can open every module in one session.
+  AppState({Map<String, RoleProfile>? roles}) : _roles = roles ?? kRoles;
+
+  final Map<String, RoleProfile> _roles;
+  Map<String, RoleProfile> get roles => Map.unmodifiable(_roles);
+
   bool _loaded = false;
   bool get loaded => _loaded;
 
   String _roleId = 'physician';
-  RoleProfile get role => kRoles[_roleId]!;
+  RoleProfile get role => _roles[_roleId]!;
   String get roleId => _roleId;
 
   String _page = 'dashboard';
@@ -90,6 +100,31 @@ class AppState extends ChangeNotifier {
   final AuthzEngine authz = AuthzEngine.sample();
   final AppRepository repo = AppRepository();
 
+  /// Configured unit id -> unit_type, loaded with the organisation spine.
+  /// Lets the rail derive service lines from unit types rather than ward names.
+  Map<String, String> _unitTypes = const {};
+  Map<String, String> get unitTypes => _unitTypes;
+
+  /// True when the current preview maps to a hydrated live employee, so the
+  /// rail menu is derived from that employee's active assignment.
+  bool get liveNavActive =>
+      role.liveEmployeeId != null && authz.users.containsKey(role.liveEmployeeId!);
+
+  /// The menu items offered for the current incumbent. Where a live employee
+  /// assignment is available, this is derived from the organisation spine
+  /// (job title, unit type, held position, delegation); otherwise the static
+  /// role profile is used as the demo fallback.
+  ///
+  /// Menu visibility is job responsibility, not a permission grant — every
+  /// action still goes through [decide].
+  List<String> get visibleNav {
+    final live = role.liveEmployeeId;
+    if (live != null && authz.users.containsKey(live)) {
+      return navForAssignment(authz.users[live]!, unitTypes: _unitTypes);
+    }
+    return role.nav;
+  }
+
   String _purposeOfUse = 'treatment';
   String get purposeOfUse => _purposeOfUse;
 
@@ -122,6 +157,39 @@ class AppState extends ChangeNotifier {
   static const _kDisabledPolicies = 'klonn_disabled_policies';
   static const _kEntitlement = 'klonn_entitlement';
   static const _kSettings = 'klonn_settings';
+  static const _kUnit = 'klonn_active_unit';
+  static const _kDepartment = 'klonn_active_department';
+
+  // ---- Active practice context -------------------------------------------
+  // The unit a user is currently working in. This is a *work context*, not a
+  // permission grant: authorization still comes from the active assignment in
+  // the organisation spine. It makes "my ward" explicit in every module.
+  String _activeUnitId = 'unit-fmw';
+  String get activeUnitId => _activeUnitId;
+  String _activeDepartmentId = 'dep-nursing';
+  String get activeDepartmentId => _activeDepartmentId;
+
+  ScopeContext get scope => ScopeContext(
+        orgId: OrganisationRepository.defaultOrgId,
+        facilityId: OrganisationRepository.defaultFacilityId,
+        departmentId: _activeDepartmentId,
+        unitId: _activeUnitId,
+      );
+
+  bool setPracticeUnit(String unitId, String departmentId) {
+    if (unitId.isEmpty || departmentId.isEmpty) return false;
+    if (_activeUnitId == unitId && _activeDepartmentId == departmentId) {
+      return true;
+    }
+    _activeUnitId = unitId;
+    _activeDepartmentId = departmentId;
+    SharedPreferences.getInstance().then((p) {
+      p.setString(_kUnit, unitId);
+      p.setString(_kDepartment, departmentId);
+    });
+    notifyListeners();
+    return true;
+  }
 
   // ---- User-customisable presentation and notification settings ----
   KAccessibility _a11y = const KAccessibility();
@@ -140,8 +208,8 @@ class AppState extends ChangeNotifier {
   Map<String, bool> get notifications => Map.unmodifiable(_notifications);
 
   final Map<String, String> _facility = {
-    'name': 'Facility A · Medical Ward',
-    'code': 'FAC-A',
+    'name': "St. Aidan's District Hospital",
+    'code': 'SADH',
     'address': 'Accra, Ghana',
     'phone': '+233 30 000 0000',
   };
@@ -151,7 +219,9 @@ class AppState extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _roleId = prefs.getString(_kRole) ?? 'physician';
-      if (!kRoles.containsKey(_roleId)) _roleId = 'physician';
+      if (!_roles.containsKey(_roleId)) _roleId = _roles.keys.first;
+      _activeUnitId = prefs.getString(_kUnit) ?? _activeUnitId;
+      _activeDepartmentId = prefs.getString(_kDepartment) ?? _activeDepartmentId;
       _railCollapsed = prefs.getBool(_kRail) ?? false;
       _guideSeen = prefs.getBool(_kGuide) ?? false;
       // Apply the last committed rule set without touching SQLite at startup.
@@ -271,6 +341,7 @@ class AppState extends ChangeNotifier {
     try {
       final disabled = await repo.disabledPolicyIds();
       authz.setDisabledPolicies(disabled);
+      await syncLiveAssignments();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(
         _kDisabledPolicies,
@@ -281,6 +352,30 @@ class AppState extends ChangeNotifier {
       // A local rule read/write failure must never alter the current decision
       // set or prevent the app from continuing.
     }
+  }
+
+  /// The identity used for authorization decisions. Where a preview maps to a
+  /// real employee in the organisation spine, their active assignment decides
+  /// authority; otherwise the sample reference identity is used.
+  String get effectiveAuthzUserId {
+    final live = role.liveEmployeeId;
+    if (live != null && authz.users.containsKey(live)) return live;
+    return role.authzUserId;
+  }
+
+  /// Reload employee assignments, positions, units and delegations from the
+  /// organisation spine into the live authorization graph.
+  Future<void> syncLiveAssignments() async {
+    final org = OrganisationRepository();
+    final results = await Future.wait([
+      org.authzUsers(),
+      org.units(),
+    ]);
+    authz.hydrateUsers(results[0] as Map<String, AuthzUser>);
+    _unitTypes = {
+      for (final unit in results[1] as List<Unit>) unit.id: unit.unitType,
+    };
+    notifyListeners();
   }
 
   /// Build the current AuthZEN-shaped context from the live controls.
@@ -299,6 +394,7 @@ class AppState extends ChangeNotifier {
       mfa: _mfa,
       stalePolicy: _stalePolicy,
       breakGlass: bg,
+      scope: scope,
     );
   }
 
@@ -309,7 +405,7 @@ class AppState extends ChangeNotifier {
     String? facility,
   }) {
     final d = authz.evaluate(
-      userId: role.authzUserId,
+      userId: effectiveAuthzUserId,
       action: action,
       patientId: patientId,
       ctx: context,
@@ -335,7 +431,7 @@ class AppState extends ChangeNotifier {
     _auditWrite = previous.then((_) async {
       try {
         await repo.appendAudit(
-          actorId: role.authzUserId,
+          actorId: effectiveAuthzUserId,
           actorName: role.name,
           action: action,
           patientId: patientId ?? '',
@@ -348,6 +444,8 @@ class AppState extends ChangeNotifier {
             'trustedDevice': _trustedDevice,
             'stalePolicy': _stalePolicy,
             'facility': facility,
+            'unitId': _activeUnitId,
+            'departmentId': _activeDepartmentId,
           }),
         );
       } catch (_) {
@@ -360,7 +458,7 @@ class AppState extends ChangeNotifier {
 
   /// Which records survive policy evaluation for the current context.
   AuthzSearchResult visibleRecords(String action) => authz.partition(
-        userId: role.authzUserId,
+        userId: effectiveAuthzUserId,
         action: action,
         ctx: context,
       );
@@ -401,16 +499,16 @@ class AppState extends ChangeNotifier {
 
   /// Returns true if navigation was allowed for the current role.
   bool go(String id) {
-    if (!role.nav.contains(id)) return false;
+    if (!visibleNav.contains(id)) return false;
     _page = id;
     notifyListeners();
     return true;
   }
 
   void setRole(String id) {
-    if (!kRoles.containsKey(id)) return;
+    if (!_roles.containsKey(id)) return;
     _roleId = id;
-    if (!role.nav.contains(_page)) _page = 'dashboard';
+    if (!visibleNav.contains(_page)) _page = 'dashboard';
     SharedPreferences.getInstance().then((p) => p.setString(_kRole, id));
     decide(action: 'viewFacilityMetadata', facility: 'fac-a');
     notifyListeners();
@@ -455,5 +553,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool canSee(String pageId) => role.nav.contains(pageId);
+  bool canSee(String pageId) => visibleNav.contains(pageId);
+
+  /// Facility metadata for the practice-context strip. Settings can edit the
+  /// display name; the org/facility ids stay tied to the seeded structure.
+  String get facilityName => _facility['name'] ?? 'Facility A · Medical Ward';
+  String get facilityCode => _facility['code'] ?? 'FAC-A';
 }

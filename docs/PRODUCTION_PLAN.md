@@ -65,7 +65,7 @@ sorting, filtering, searching, pagination and configurable density.
 
 Status: user accounts, durable hash-chained audit, four-state entitlement
 engine, runtime settings/accessibility, and verified backup/restore are live
-and tested (schema v8 at the time; current schema is v16). Next work continues
+and tested (schema v8 at the time; current schema is v17). Next work continues
 in Phase 1.
 
 - User management: staff records, user accounts, role assignment, permission
@@ -121,6 +121,11 @@ quarantine and signed adjustments.
 **Built in the seventh slice (schema v16):** structured CPOE — medication
 orders with dose/route/frequency/duration and an explicit, audited state
 machine; reusable order sets; and an advisory offline interaction catalogue.
+
+**Built in the eighth slice (schema v17):** nursing depth — refused/withheld
+doses, IV therapy state, signed nursing notes with amendments, shift handover
+acknowledgement, structured risk assessments with computed bands and derived
+fluid balance.
 
 - Patient identity remaining: none of the core identity workflows; encrypted document vault is built.
 - Clinical documentation remaining: configurable form builder.
@@ -201,7 +206,7 @@ machine; reusable order sets; and an advisory offline interaction catalogue.
 
 ## Verification per capability
 
-`flutter analyze` clean · `flutter test` green (currently 165 tests) ·
+`flutter analyze` clean · `flutter test` green (currently 174 tests) ·
 repository tests for data invariants · widget test for the workflow · works
 with the network unplugged · Windows build passes. No capability is marked
 done otherwise.

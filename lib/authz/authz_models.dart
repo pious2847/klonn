@@ -10,6 +10,44 @@
 // In production Cedar + OpenFGA replace the evaluator but the decision shape
 // (allowed + policyId + reason) stays identical.
 
+/// The shared scope value object used by authorization, queries and UI.
+/// One definition of "my ward", "my department" and "my hospital".
+class ScopeContext {
+  final String orgId;
+  final String facilityId;
+  final String? divisionId;
+  final String? departmentId;
+  final String? unitId;
+  final String? patientId;
+
+  const ScopeContext({
+    required this.orgId,
+    required this.facilityId,
+    this.divisionId,
+    this.departmentId,
+    this.unitId,
+    this.patientId,
+  });
+
+  ScopeContext copyWith({
+    String? orgId,
+    String? facilityId,
+    String? divisionId,
+    String? departmentId,
+    String? unitId,
+    String? patientId,
+  }) {
+    return ScopeContext(
+      orgId: orgId ?? this.orgId,
+      facilityId: facilityId ?? this.facilityId,
+      divisionId: divisionId ?? this.divisionId,
+      departmentId: departmentId ?? this.departmentId,
+      unitId: unitId ?? this.unitId,
+      patientId: patientId ?? this.patientId,
+    );
+  }
+}
+
 /// A user in the authorization graph. Identifiers mirror test-cases.json.
 class AuthzUser {
   final String id;
@@ -20,6 +58,14 @@ class AuthzUser {
   final List<String> careTeam; // patient ids this user is on the care team for
   final String? directorOf; // facility this user directs, if any
 
+  // Organisational scope. Empty units means "legacy user" — no unit-level
+  // restriction is applied, so the validated reference vectors are unchanged.
+  final String? employeeId;
+  final String? department;
+  final List<String> units;
+  final List<String> positions;
+  final List<String> delegatedUnits;
+
   const AuthzUser({
     required this.id,
     required this.roleTemplate,
@@ -28,6 +74,11 @@ class AuthzUser {
     this.active = true,
     this.careTeam = const [],
     this.directorOf,
+    this.employeeId,
+    this.department,
+    this.units = const [],
+    this.positions = const [],
+    this.delegatedUnits = const [],
   });
 }
 
@@ -38,6 +89,8 @@ class AuthzPatient {
   final String org;
   final String sensitivity; // normal | behavioral_health
   final List<String> careTeam; // user ids on the care team
+  final String? unitId;
+  final String? departmentId;
 
   const AuthzPatient({
     required this.id,
@@ -45,6 +98,8 @@ class AuthzPatient {
     required this.org,
     this.sensitivity = 'normal',
     this.careTeam = const [],
+    this.unitId,
+    this.departmentId,
   });
 }
 
@@ -57,6 +112,7 @@ class AuthzContext {
   final bool inactive; // deactivation expressed as a context override (test vectors)
   final int? now; // unix seconds; null -> engine default
   final BreakGlass? breakGlass;
+  final ScopeContext? scope;
 
   const AuthzContext({
     this.purposeOfUse = 'treatment',
@@ -66,7 +122,11 @@ class AuthzContext {
     this.inactive = false,
     this.now,
     this.breakGlass,
+    this.scope,
   });
+
+  String? get unitId => scope?.unitId;
+  String? get departmentId => scope?.departmentId;
 
   AuthzContext copyWith({
     String? purposeOfUse,
@@ -76,6 +136,7 @@ class AuthzContext {
     bool? inactive,
     int? now,
     BreakGlass? breakGlass,
+    ScopeContext? scope,
   }) {
     return AuthzContext(
       purposeOfUse: purposeOfUse ?? this.purposeOfUse,
@@ -85,6 +146,7 @@ class AuthzContext {
       inactive: inactive ?? this.inactive,
       now: now ?? this.now,
       breakGlass: breakGlass ?? this.breakGlass,
+      scope: scope ?? this.scope,
     );
   }
 }

@@ -12,6 +12,11 @@ import '../theme/klonn_theme.dart';
 /// they hover they'll see what it is."
 class KlonnRail extends StatelessWidget {
   final RoleProfile role;
+  final Map<String, RoleProfile> roles;
+  /// Page ids to show, derived from the incumbent's live assignment when the
+  /// organisation spine is hydrated (otherwise from the role profile).
+  final List<String> nav;
+  final bool liveAssignment;
   final String currentPage;
   final bool collapsed;
   final ValueChanged<String> onGo;
@@ -23,6 +28,9 @@ class KlonnRail extends StatelessWidget {
   const KlonnRail({
     super.key,
     required this.role,
+    required this.roles,
+    required this.nav,
+    this.liveAssignment = false,
     required this.currentPage,
     required this.collapsed,
     required this.onGo,
@@ -39,11 +47,14 @@ class KlonnRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final visible = <NavItem>[];
     for (final item in kNavItems) {
-      if (role.nav.contains(item.id)) visible.add(item);
+      if (nav.contains(item.id)) visible.add(item);
     }
-    final clinical = visible.where((i) => i.group == 'Clinical').toList();
-    final foundation = visible.where((i) => i.group == 'Foundation').toList();
-    final administration = visible.where((i) => i.group == 'Administration').toList();
+    final grouped = <String, List<NavItem>>{
+      for (final group in NavGroups.order) group: [],
+    };
+    for (final item in visible) {
+      grouped.putIfAbsent(item.group, () => <NavItem>[]).add(item);
+    }
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -69,33 +80,16 @@ class KlonnRail extends StatelessWidget {
                     ? CrossAxisAlignment.center
                     : CrossAxisAlignment.stretch,
                 children: [
-                  if (clinical.isNotEmpty) ...[
-                    _GroupLabel('Clinical', collapsed: collapsed),
-                    ...clinical.map((i) => _NavRow(
-                          item: i,
-                          active: i.id == currentPage,
-                          collapsed: collapsed,
-                          onTap: () => onGo(i.id),
-                        )),
-                  ],
-                  if (foundation.isNotEmpty) ...[
-                    _GroupLabel('Foundation', collapsed: collapsed),
-                    ...foundation.map((i) => _NavRow(
-                          item: i,
-                          active: i.id == currentPage,
-                          collapsed: collapsed,
-                          onTap: () => onGo(i.id),
-                        )),
-                  ],
-                  if (administration.isNotEmpty) ...[
-                    _GroupLabel('Administration', collapsed: collapsed),
-                    ...administration.map((i) => _NavRow(
-                          item: i,
-                          active: i.id == currentPage,
-                          collapsed: collapsed,
-                          onTap: () => onGo(i.id),
-                        )),
-                  ],
+                  for (final entry in grouped.entries)
+                    if (entry.value.isNotEmpty) ...[
+                      _GroupLabel(entry.key, collapsed: collapsed),
+                      ...entry.value.map((i) => _NavRow(
+                            item: i,
+                            active: i.id == currentPage,
+                            collapsed: collapsed,
+                            onTap: () => onGo(i.id),
+                          )),
+                    ],
                 ],
               ),
             ),
@@ -117,6 +111,8 @@ class KlonnRail extends StatelessWidget {
           const SizedBox(height: 4),
           _UserCard(
             role: role,
+            roles: roles,
+            liveAssignment: liveAssignment,
             collapsed: collapsed,
             onRoleChanged: onRoleChanged,
             onBreakGlass: onBreakGlass,
@@ -359,11 +355,15 @@ class _ActionButton extends StatelessWidget {
 
 class _UserCard extends StatelessWidget {
   final RoleProfile role;
+  final Map<String, RoleProfile> roles;
+  final bool liveAssignment;
   final bool collapsed;
   final ValueChanged<String> onRoleChanged;
   final VoidCallback onBreakGlass;
   const _UserCard({
     required this.role,
+    required this.roles,
+    required this.liveAssignment,
     required this.collapsed,
     required this.onRoleChanged,
     required this.onBreakGlass,
@@ -422,6 +422,15 @@ class _UserCard extends StatelessWidget {
                     Text(role.role,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: KlonnColors.railMuted, fontSize: 10)),
+                    if (liveAssignment)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Text('Live assignment',
+                            style: TextStyle(
+                                color: KlonnColors.teal,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600)),
+                      ),
                   ],
                 ),
               ),
@@ -447,12 +456,12 @@ class _UserCard extends StatelessWidget {
                 onChanged: (v) {
                   if (v != null) onRoleChanged(v);
                 },
-                items: const [
-                  DropdownMenuItem(value: 'physician', child: Text('Physician · Medical Ward')),
-                  DropdownMenuItem(value: 'nurse', child: Text('Nurse · Medical Ward')),
-                  DropdownMenuItem(value: 'biller', child: Text('Biller · Accounts')),
-                  DropdownMenuItem(value: 'director', child: Text('Facility Director')),
-                  DropdownMenuItem(value: 'lab', child: Text('Lab Scientist')),
+                items: [
+                  for (final profile in roles.values)
+                    DropdownMenuItem(
+                      value: profile.id,
+                      child: Text(profile.role, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'data/app_repository.dart';
+import 'data/organisation_repository.dart';
 import 'screens/klonn_shell.dart';
 import 'screens/login_screen.dart';
 import 'state/app_state.dart';
@@ -15,6 +16,10 @@ Future<void> main() async {
   try {
     if (!await repo.isSeeded()) await repo.seed();
     await repo.seedBeds();
+    // Ensure the organisation spine exists and fill ward IDs on older data.
+    final orgRepo = OrganisationRepository();
+    await orgRepo.ensureSeed();
+    await orgRepo.backfillUnitScopes();
   } catch (_) {
     // App must still start if storage is unavailable; screens show empty states.
   }
